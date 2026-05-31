@@ -135,6 +135,32 @@ namespace UniDocs.Migrations
                     b.ToTable("Reports");
                 });
 
+            modelBuilder.Entity("UniDocs.Models.SavedDocument", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DocumentId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SavedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DocumentId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("SavedDocuments");
+                });
+
             modelBuilder.Entity("UniDocs.Models.User", b =>
                 {
                     b.Property<int>("Id")
@@ -212,6 +238,25 @@ namespace UniDocs.Migrations
                     b.Navigation("Document");
 
                     b.Navigation("Reporter");
+                });
+
+            modelBuilder.Entity("UniDocs.Models.SavedDocument", b =>
+                {
+                    b.HasOne("UniDocs.Models.Document", "Document")
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("UniDocs.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Document");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("UniDocs.Models.Course", b =>
