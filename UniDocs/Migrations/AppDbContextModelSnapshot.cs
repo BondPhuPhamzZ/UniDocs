@@ -60,6 +60,9 @@ namespace UniDocs.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("CloudinaryPublicId")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int>("CourseId")
                         .HasColumnType("int");
 
@@ -243,13 +246,13 @@ namespace UniDocs.Migrations
             modelBuilder.Entity("UniDocs.Models.SavedDocument", b =>
                 {
                     b.HasOne("UniDocs.Models.Document", "Document")
-                        .WithMany()
+                        .WithMany("SavedDocuments")
                         .HasForeignKey("DocumentId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("UniDocs.Models.User", "User")
-                        .WithMany()
+                        .WithMany("SavedDocuments")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
@@ -264,9 +267,16 @@ namespace UniDocs.Migrations
                     b.Navigation("Documents");
                 });
 
+            modelBuilder.Entity("UniDocs.Models.Document", b =>
+                {
+                    b.Navigation("SavedDocuments");
+                });
+
             modelBuilder.Entity("UniDocs.Models.User", b =>
                 {
                     b.Navigation("Documents");
+
+                    b.Navigation("SavedDocuments");
                 });
 #pragma warning restore 612, 618
         }
