@@ -45,7 +45,7 @@ namespace UniDocs.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Courses", (string)null);
+                    b.ToTable("Courses");
                 });
 
             modelBuilder.Entity("UniDocs.Models.Document", b =>
@@ -58,17 +58,16 @@ namespace UniDocs.Migrations
 
                     b.Property<string>("AcademicYear")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("CloudinaryPublicId")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<int>("CourseId")
                         .HasColumnType("int");
 
                     b.Property<string>("Description")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("DocType")
                         .IsRequired()
@@ -86,8 +85,8 @@ namespace UniDocs.Migrations
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("nvarchar(255)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<DateTime>("UploadDate")
                         .HasColumnType("datetime2");
@@ -101,7 +100,7 @@ namespace UniDocs.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Documents", (string)null);
+                    b.ToTable("Documents");
                 });
 
             modelBuilder.Entity("UniDocs.Models.Report", b =>
@@ -134,7 +133,7 @@ namespace UniDocs.Migrations
 
                     b.HasIndex("ReporterId");
 
-                    b.ToTable("Reports", (string)null);
+                    b.ToTable("Reports");
                 });
 
             modelBuilder.Entity("UniDocs.Models.SavedDocument", b =>
@@ -160,7 +159,7 @@ namespace UniDocs.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("SavedDocuments", (string)null);
+                    b.ToTable("SavedDocuments");
                 });
 
             modelBuilder.Entity("UniDocs.Models.User", b =>
@@ -200,7 +199,7 @@ namespace UniDocs.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Users", (string)null);
+                    b.ToTable("Users");
                 });
 
             modelBuilder.Entity("UniDocs.Models.Document", b =>
