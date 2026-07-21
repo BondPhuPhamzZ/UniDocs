@@ -173,6 +173,9 @@ namespace UniDocs.Migrations
                     b.Property<int>("Credits")
                         .HasColumnType("int");
 
+                    b.Property<int>("DailyDownloadCount")
+                        .HasColumnType("int");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -184,6 +187,9 @@ namespace UniDocs.Migrations
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastDownloadDate")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("LastName")
                         .IsRequired()
@@ -199,6 +205,9 @@ namespace UniDocs.Migrations
 
                     b.Property<string>("University")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("VipExpirationDate")
+                        .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 
