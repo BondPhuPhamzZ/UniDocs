@@ -63,6 +63,8 @@ namespace UniDocs.Controllers
             string vnp_Url = _configuration["VnPay:BaseUrl"];
             string vnp_Version = _configuration["VnPay:Version"];
             string vnp_Returnurl = $"{Request.Scheme}://{Request.Host}/Payment/PaymentCallback";
+            if (string.IsNullOrWhiteSpace(vnp_TmnCode) || string.IsNullOrWhiteSpace(vnp_HashSecret))
+                return StatusCode(503, "Payment is temporarily unavailable.");
 
             var vnpay = new VnPayLibrary();
             vnpay.AddRequestData("vnp_Version", vnp_Version);
@@ -92,6 +94,8 @@ namespace UniDocs.Controllers
             if (Request.Query.Count > 0)
             {
                 string vnp_HashSecret = _configuration["VnPay:HashSecret"];
+                if (string.IsNullOrWhiteSpace(vnp_HashSecret))
+                    return StatusCode(503, "Payment is temporarily unavailable.");
                 var vnpayData = Request.Query;
                 var vnpay = new VnPayLibrary();
 

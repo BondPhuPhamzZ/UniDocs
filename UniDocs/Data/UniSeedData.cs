@@ -13,14 +13,18 @@ namespace UniDocs.Data
             context.Database.EnsureCreated();
 
             // TK Admin 
-            if (!await context.Users.AnyAsync(u => u.Email == "adminunidocs@gmail.com"))
+            var settings = serviceProvider.GetRequiredService<IConfiguration>();
+            var email = settings["BootstrapAdmin:Email"];
+            var password = settings["BootstrapAdmin:Password"];
+            if (!string.IsNullOrWhiteSpace(email) && !string.IsNullOrWhiteSpace(password)
+                && !await context.Users.AnyAsync(u => u.Email == email))
             {
                 var adminUser = new User()
                 {
                     FirstName = "Admin",
                     LastName = "System",
-                    Email = "adminunidocs@gmail.com",
-                    PasswordHash = securityService.HashPassword("admin123"), 
+                    Email = email,
+                    PasswordHash = securityService.HashPassword(password), 
                     Role = UniDocs.Models.Enums.RoleEnum.Admin,
                     IsActive = true
                 };
