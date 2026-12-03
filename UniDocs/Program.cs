@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Connections;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.RateLimiting;
 using UniDocs.Data;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using System.Threading.Tasks;
@@ -25,6 +26,22 @@ namespace UniDocs
                 });
 
             builder.Services.AddControllersWithViews();
+            builder.Services.AddSingleton<Services.DocumentStudyService>();
+            builder.Services.AddHttpClient("Gemini", client =>
+            {
+                client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/");
+                client.Timeout = TimeSpan.FromSeconds(35);
+            }).RedactLoggedHeaders(new[] { "x-goog-api-key" })
+              .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+            builder.Services.AddRateLimiter(options =>
+            {
+                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+                options.AddFixedWindowLimiter("study", limit =>
+                {
+                    limit.Window = TimeSpan.FromMinutes(1);
+                    limit.PermitLimit = 60;
+                });
+            });
 
             // Security Service
             builder.Services.AddSingleton<Services.SecurityService>();
@@ -72,6 +89,7 @@ namespace UniDocs
 
             //
             app.UseAuthentication();
+            app.UseRateLimiter();
 
             app.UseAuthorization();
 

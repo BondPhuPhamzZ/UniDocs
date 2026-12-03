@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Hosting; 
 using Microsoft.AspNetCore.Authorization;
 using UniDocs.Data;
+using UniDocs.Services;
+using Microsoft.AspNetCore.RateLimiting;
 using UniDocs.Models;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
@@ -13,13 +15,13 @@ namespace UniDocs.Controllers
     {
         private readonly AppDbContext _context;
         private readonly IWebHostEnvironment _env; 
-        private readonly IConfiguration _configuration;
+        private readonly DocumentStudyService _study;
 
-        public DocumentController(AppDbContext context, IWebHostEnvironment env, IConfiguration configuration)
+        public DocumentController(AppDbContext context, IWebHostEnvironment env, DocumentStudyService study)
         {
             _context = context;
             _env = env;
-            _configuration = configuration;
+            _study = study;
         }
 
         // Save document
@@ -299,78 +301,45 @@ namespace UniDocs.Controllers
             return RedirectToAction("Detail", new { id = model.DocumentId });
         }
 
-        // AI Summary
         [AllowAnonymous]
-        public async Task<IActionResult> AiSummary(int id)
+        [HttpGet]
+        [EnableRateLimiting("study")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public Task<IActionResult> AiSummary(int id, CancellationToken token) => Study(id, "", token);
+
+        [AllowAnonymous]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [EnableRateLimiting("study")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public Task<IActionResult> Ask(int id, [FromForm] string? question, CancellationToken token) =>
+            Study(id, question?.Trim() ?? "", token);
+
+        private async Task<IActionResult> Study(int id, string question, CancellationToken token)
         {
-            var doc = await _context.Documents
-                .Include(d => d.Course)
-                .AsNoTracking()
-                .FirstOrDefaultAsync(d => d.Id == id);
+            if (question.Length > 300) return BadRequest(new { summary = "Questions can contain up to 300 characters." });
+            var doc = await _context.Documents.Where(d => d.Id == id)
+                .Select(d => new { d.Status, d.UserId, d.FilePath }).SingleOrDefaultAsync(token);
+            if (doc == null || doc.Status == Models.Enums.DocumentStatusEnum.Deleted ||
+                (doc.Status != Models.Enums.DocumentStatusEnum.Approved && !User.IsInRole("Admin")
+                 && doc.UserId.ToString() != User.FindFirstValue(ClaimTypes.NameIdentifier)))
+                return NotFound(new { summary = "Document unavailable." });
 
-            if (doc == null)
-                return Json(new { summary = "Document not found." });
-
-            string prompt = $"Please provide a brief summary (3-5 sentences, each on a new line with bullet points) in English about the following study material: " +
-                            $"Name: {doc.Title}. Course: {doc.Course?.CourseName}. " +
-                            $"Type: {doc.DocType}. Description: {doc.Description ?? "No description"}. " +
-                            $"Please respond naturally and briefly outline the concept (if any) of the topic as a friendly study assistant.";
             try
             {
-                using var client = new HttpClient();
-
-                var apiKey = _configuration["GeminiApiKey"];
-                if (string.IsNullOrEmpty(apiKey))
-                    return Json(
-                        new 
-                        { 
-                            summary = "API key not configured. Please contact the admin."
-                        }
-                    );
-
-                client.DefaultRequestHeaders.Add("x-goog-api-key", apiKey);
-
-                var url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
-
-                var body = new
-                {
-                    contents = new[]
-                    {
-                        new { parts = new[] { new { text = prompt } } }
-                    }
-                };
-
-                var response = await client.PostAsJsonAsync(url, body);
-                var rawJson = await response.Content.ReadAsStringAsync();
-
-                if (!response.IsSuccessStatusCode)
-                    return Json(
-                        new 
-                        { 
-                            summary = "The AI summarization feature is currently unavailable. Please try again later."
-                        }
-                    );
-
-                var json = System.Text.Json.JsonDocument.Parse(rawJson).RootElement;
-                string summary = json
-                    .GetProperty("candidates")[0]
-                    .GetProperty("content")
-                    .GetProperty("parts")[0]
-                    .GetProperty("text")
-                    .GetString() ?? "Cannot be summarized.";
-
-                return Json(new { summary });
+                var answer = await _study.Answer(id, doc.FilePath, question, token);
+                return answer == null
+                    ? StatusCode(429, new { summary = "The reader is busy. Please try again shortly." })
+                    : Json(answer);
             }
-            catch (Exception)
+            catch (StudyInputException ex) { return UnprocessableEntity(new { summary = ex.Message }); }
+            catch (Exception ex) when (!token.IsCancellationRequested &&
+                ex is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException or InvalidOperationException)
             {
-                return Json(
-                    new 
-                    { 
-                        summary = "The AI summarization feature is currently unavailable. Please try again later."
-                    }
-                );
+                HttpContext.RequestServices.GetRequiredService<ILogger<DocumentController>>()
+                    .LogWarning("Study provider unavailable for document {Id} ({ErrorType})", id, ex.GetType().Name);
+                return StatusCode(503, new { summary = "The AI reader is temporarily unavailable." });
             }
         }
-
     }
 }
