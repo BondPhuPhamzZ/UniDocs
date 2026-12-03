@@ -1,0 +1,100 @@
+using System.IO.Compression;
+using System.Net;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Logging.Abstractions;
+using UglyToad.PdfPig.Core;
+using UglyToad.PdfPig.Fonts.Standard14Fonts;
+using UglyToad.PdfPig.Writer;
+using UniDocs.Services;
+using Xunit;
+
+namespace UniDocs.Tests;
+
+public sealed class DocumentStudyTests
+{
+    private readonly string root = Directory.CreateTempSubdirectory("unidocs-study-").FullName;
+
+    private FileInfo Office(string name, params (string Path, string Xml)[] entries)
+    {
+        var file = new FileInfo(Path.Combine(Directory.CreateDirectory(Path.Combine(root, "uploads")).FullName, name));
+        using var zip = ZipFile.Open(file.FullName, ZipArchiveMode.Create);
+        foreach (var (path, xml) in entries)
+        {
+            using var writer = new StreamWriter(zip.CreateEntry(path).Open());
+            writer.Write(xml);
+        }
+        return file;
+    }
+
+    [Fact]
+    public void PdfRetrievesThePageWithTheAnswer()
+    {
+        var builder = new PdfDocumentBuilder();
+        var font = builder.AddStandard14Font(Standard14Font.Helvetica);
+        foreach (var term in new[] { "Algebra", "Photosynthesis" })
+            builder.AddPage(200, 200).AddText(term, 12, new PdfPoint(20, 100), font);
+        var path = Path.Combine(root, "notes.pdf");
+        File.WriteAllBytes(path, builder.Build());
+        var chunks = DocumentPassages.Read(new FileInfo(path), default);
+        var hit = Assert.Single(DocumentPassages.Retrieve(chunks, "photosynthesis"));
+        Assert.Equal("Page 2, passage 1", hit.Source);
+        Assert.Contains("Photosynthesis", hit.Text);
+        Assert.Empty(DocumentPassages.Retrieve(chunks, "unrelated"));
+    }
+
+    [Fact]
+    public void PresentationUsesNumericPartOrderAndExcludesNotes()
+    {
+        var file = Office("deck.pptx", ("ppt/slides/slide10.xml", "<p><t>End</t></p>"),
+            ("ppt/slides/slide2.xml", "<p><t>Start</t></p>"), ("ppt/notesSlides/notesSlide1.xml", "<p><t>Private</t></p>"));
+        Assert.Equal(new[] { "Start", "End" }, DocumentPassages.Read(file, default).Select(c => c.Text));
+    }
+
+    [Theory]
+    [InlineData("empty.docx", "<p/>")]
+    [InlineData("legacy.doc", "<p><t>text</t></p>")]
+    public void UnreadableFormatsDoNotInventContent(string fileName, string xml)
+    {
+        var file = Office(fileName, ("word/document.xml", xml));
+        Assert.Throws<StudyInputException>(() => DocumentPassages.Read(file, default));
+    }
+
+    [Fact]
+    public async Task SummaryIsGroundedCachedAndInvalidatedWhenFileChanges()
+    {
+        var file = Office("lecture.docx", ("word/document.xml", "<p><t>Raremarker</t><t>123</t></p>"));
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { WebRootPath = root });
+        builder.Configuration["GeminiApiKey"] = Guid.NewGuid().ToString();
+        var provider = new RecordingProvider();
+        using var reader = new DocumentStudyService(builder.Environment, builder.Configuration, provider,
+            NullLogger<DocumentStudyService>.Instance);
+        var result = await reader.Answer(1, "/uploads/lecture.docx", "", default);
+        Assert.Contains("Raremarker123", provider.Requests.Single());
+        Assert.Contains("Raremarker123", Assert.Single(result!.Sources).Text);
+        Assert.Equal(result, await reader.Answer(1, "/uploads/lecture.docx", "", default));
+        Assert.Single(provider.Requests);
+        File.SetLastWriteTimeUtc(file.FullName, file.LastWriteTimeUtc.AddMinutes(1));
+        await reader.Answer(1, "/uploads/lecture.docx", "", default);
+        Assert.Equal(2, provider.Requests.Count);
+        var miss = await reader.Answer(1, "/uploads/lecture.docx", "absent", default);
+        Assert.Empty(miss!.Sources);
+        Assert.Equal(2, provider.Requests.Count);
+        await Assert.ThrowsAsync<StudyInputException>(() => reader.Answer(1, "/uploads/../config", "", default));
+    }
+
+    private sealed class RecordingProvider : HttpMessageHandler, IHttpClientFactory
+    {
+        public List<string> Requests { get; } = [];
+        public HttpClient CreateClient(string name) => new(this, disposeHandler: false) { BaseAddress = new Uri("https://example.invalid") };
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            Requests.Add(await request.Content!.ReadAsStringAsync(token));
+            Assert.False(request.RequestUri!.Query.Contains("key"));
+            Assert.True(request.Headers.Contains("x-goog-api-key"));
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new {
+                candidates = new[] { new { content = new { parts = new[] { new { text = "Test answer" } } } } }
+            }) };
+        }
+    }
+}
