@@ -27,7 +27,7 @@ namespace UniDocs.Controllers
         // Save document
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> SaveDocument(int documentId)
+        public async Task<IActionResult> SaveDocument(int documentId, bool? saved)
         {
             var userIdString = User.FindFirstValue(ClaimTypes.NameIdentifier); 
 
@@ -36,16 +36,20 @@ namespace UniDocs.Controllers
 
             int userId = int.Parse(userIdString);
 
-            var existingSave = await _context.SavedDocuments
-                .FirstOrDefaultAsync(s => s.UserId == userId && s.DocumentId == documentId);
-
-            if (existingSave != null)
+            using var transaction = await _context.Database.BeginTransactionAsync();
+            // Serialize saves from the same account, including requests from different tabs.
+            bool accountExists = await _context.Users
+                .FromSqlInterpolated($"SELECT * FROM [Users] WITH (UPDLOCK) WHERE [Id] = {userId}")
+                .AnyAsync();
+            if (!accountExists) return Unauthorized();
+            var existing = await _context.SavedDocuments
+                .Where(s => s.UserId == userId && s.DocumentId == documentId).ToListAsync();
+            bool shouldSave = saved ?? existing.Count == 0;
+            if (shouldSave && existing.Count == 0)
             {
-                _context.SavedDocuments.Remove(existingSave);
-                TempData["SuccessMessage"] = "Removed document from favorites!";
-            }
-            else
-            {
+                if (!await _context.Documents.AnyAsync(d => d.Id == documentId &&
+                    (d.Status == Models.Enums.DocumentStatusEnum.Approved || d.UserId == userId || User.IsInRole("Admin"))))
+                    return NotFound();
                 var newSave = new SavedDocument()
                 {
                     UserId = userId,
@@ -53,9 +57,14 @@ namespace UniDocs.Controllers
                     SavedDate = DateTime.Now
                 };
                 _context.SavedDocuments.Add(newSave);
-                TempData["SuccessMessage"] = "Document added to favorites successfully!";
             }
+            if (!shouldSave) _context.SavedDocuments.RemoveRange(existing);
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+            var message = shouldSave ? "Document saved to favorites." : "Removed from favorites.";
+            if (Request.Headers.Accept.Any(value => value == "application/json"))
+                return Json(new { saved = shouldSave, message });
+            TempData["SuccessMessage"] = message;
 
             var referer = Request.Headers["Referer"].ToString();
             if (referer.Contains("Profile"))
@@ -236,11 +245,14 @@ namespace UniDocs.Controllers
             var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (!string.IsNullOrEmpty(userIdStr))
             {
-                var currentUser = await _context.Users.FindAsync(int.Parse(userIdStr));
+                var currentUser = await _context.Users.Where(u => u.Id == int.Parse(userIdStr))
+                    .Select(u => new { u.Credits, u.VipExpirationDate, u.LastDownloadDate, u.DailyDownloadCount,
+                        IsSaved = u.SavedDocuments!.Any(s => s.DocumentId == id) }).SingleOrDefaultAsync();
+                ViewBag.IsSaved = currentUser?.IsSaved ?? false;
                 ViewBag.UserCredits = currentUser?.Credits ?? 0;
                 
-                bool isVip = currentUser.VipExpirationDate.HasValue && currentUser.VipExpirationDate.Value > DateTime.Now;
-                bool hasVipDownloadsLeft = isVip && (!currentUser.LastDownloadDate.HasValue || currentUser.LastDownloadDate.Value.Date != DateTime.Now.Date || currentUser.DailyDownloadCount < 10);
+                bool isVip = currentUser?.VipExpirationDate > DateTime.Now;
+                bool hasVipDownloadsLeft = currentUser != null && isVip && (currentUser.LastDownloadDate?.Date != DateTime.Now.Date || currentUser.DailyDownloadCount < 10);
                 
                 ViewBag.CanDownload = (ViewBag.UserCredits > 0) || hasVipDownloadsLeft;
             }

@@ -61,9 +61,9 @@
                     }
                     else if (!string.IsNullOrEmpty(Model.FilePath) && Model.FilePath.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
                     {
-                        <iframe src="@Model.FilePath" width="100%" height="900px" style="border: none; display: block;">
-                            Your browser does not support direct document viewing.
-                        </iframe>
+                        <div class="text-center p-4">
+                            <button id="previewPdf" type="button" data-url="@Model.FilePath" class="btn btn-outline-primary">Open PDF preview</button>
+                        </div>
                     }
                     else
                     {
@@ -108,10 +108,11 @@
                     </div>
 
                     @* Nút Yêu thích (Trái tim) *@
-                    <form asp-controller="Document" asp-action="SaveDocument" method="post" class="flex-grow-1 d-flex">
+                    <form id="favoriteForm" asp-controller="Document" asp-action="SaveDocument" method="post" class="flex-grow-1 d-flex">
                         <input type="hidden" name="documentId" value="@Model.Id" />
-                        <button type="submit" class="btn btn-outline-danger fw-bold rounded w-100" title="Thêm vào yêu thích">
-                            <i class="bi bi-heart-fill"></i>
+                        <input type="hidden" name="saved" value="@(ViewBag.IsSaved == true ? "false" : "true")" />
+                        <button type="submit" class="btn btn-outline-danger fw-bold rounded w-100" aria-label="Favorite" aria-pressed="@(ViewBag.IsSaved == true ? "true" : "false")">
+                            <i class="bi @(ViewBag.IsSaved == true ? "bi-heart-fill" : "bi-heart")"></i>
                         </button>
                     </form>
 
@@ -125,6 +126,7 @@
                 </div>
 
                 @* Form Báo cáo (Collapse) *@
+                <div id="favoriteStatus" class="small" role="status"></div>
                 @if (User.Identity!.IsAuthenticated)
                 {
                     <div class="collapse mb-3 text-start" id="reportForm">
@@ -162,6 +164,7 @@
 </div>
 
 @section Scripts {
+    <script src="~/js/document-detail.js" asp-append-version="true"></script>
     <script src="~/js/document-study.js" asp-append-version="true"></script>
 }
 
