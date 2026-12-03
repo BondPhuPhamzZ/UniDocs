@@ -27,12 +27,12 @@
 
                         @* Chọn file muốn up có định dạng phù hợp *@
                         <div class="mb-4">
-                            <label class="form-label fw-bold small">Select file to upload <span class="text-danger">*</span></label>
+                            <label for="uploadedFile" class="form-label fw-bold small">Select file to upload <span class="text-danger">*</span></label>
                             <div class="border border-2 border-dashed bg-light text-center upload-dropzone">
                                 <h5 class="title-lg mb-1">Click to select file</h5>
-                                <p class="text-muted small mb-3">Supported formats: PDF, DOCX, PPTX, ZIP, RAR (Max 50MB)</p>
+                                <p id="fileHelp" class="text-muted small mb-3">PDF, Word, PowerPoint or Excel, up to 50 MiB. The AI reader supports text PDFs, DOCX and PPTX up to 12 MiB.</p>
 
-                                <input type="file" name="uploadedFile" class="form-control" accept=".pdf,.doc,.docx,.ppt,.pptx,.zip,.rar" required />
+                                <input type="file" id="uploadedFile" name="uploadedFile" aria-describedby="fileHelp" class="form-control" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx" required />
                             </div>
                         </div>
 
