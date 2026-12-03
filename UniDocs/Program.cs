@@ -69,15 +69,10 @@ namespace UniDocs
 
 
             // Middlleware
+            app.UseExceptionHandler("/Home/Error");
             if (!app.Environment.IsDevelopment())
             {
-                // Catch 500
-                app.UseExceptionHandler("/Home/Error");
                 app.UseHsts();
-            }
-            else
-            {
-                app.UseDeveloperExceptionPage();
             }
             app.UseStatusCodePagesWithReExecute("/Home/Error", "?statusCode={0}");
 

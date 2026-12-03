@@ -24,7 +24,7 @@ namespace UniDocs.Data
                     FirstName = "Admin",
                     LastName = "System",
                     Email = email,
-                    PasswordHash = securityService.HashPassword(password), 
+                    PasswordHash = securityService.HashPassword(password),
                     Role = UniDocs.Models.Enums.RoleEnum.Admin,
                     IsActive = true
                 };
