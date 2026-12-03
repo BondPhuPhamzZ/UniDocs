@@ -1,0 +1,8 @@
+.env
+.env.*
+secrets.json
+appsettings.Local.json
+*.pfx
+*.p12
+*.pem
+*.key
