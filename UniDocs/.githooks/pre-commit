@@ -2,7 +2,7 @@
 # Inspect the Git index so partially staged files are checked exactly as committed.
 set -eu
 blocked='(^|/)(\.env(\..*)?|secrets\.json|appsettings\.Local\.json)$|\.(pfx|p12|pem|key)$'
-if git diff --cached --name-only --diff-filter=ACMR | grep -Eiq "$blocked"; then
+if git ls-files | grep -Eiq "$blocked"; then
     echo "Commit blocked: a local secret file is staged." >&2
     exit 1
 fi
