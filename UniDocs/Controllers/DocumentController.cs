@@ -148,7 +148,8 @@ namespace UniDocs.Controllers
         // Upload
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Upload(Document model, IFormFile uploadedFile)
+        [RequestSizeLimit(51 * 1024 * 1024)]
+        public async Task<IActionResult> Upload([Bind("Title,Description,DocType,AcademicYear,CourseId")] Document model, IFormFile uploadedFile)
         {
             ModelState.Remove("FilePath");
             ModelState.Remove("User");
@@ -170,7 +171,13 @@ namespace UniDocs.Controllers
             }
 
             var allowedExtensions = new[] { ".pdf", ".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx" };
-            var extension = Path.GetExtension(uploadedFile.FileName).ToLower();
+            var extension = Path.GetExtension(uploadedFile.FileName).ToLowerInvariant();
+            if (uploadedFile.Length > 50 * 1024 * 1024)
+            {
+                ModelState.AddModelError(nameof(uploadedFile), "Please select a file of 50 MiB or less.");
+                ViewBag.Courses = await _context.Courses.ToListAsync();
+                return View(model);
+            }
 
             if (!allowedExtensions.Contains(extension))
             {
@@ -179,8 +186,7 @@ namespace UniDocs.Controllers
                 return View(model);
             }
 
-            var uniqueId = DateTime.Now.Ticks.ToString();
-            var fileName = $"{uniqueId}_{uploadedFile.FileName}";
+            var fileName = $"{Guid.NewGuid():N}{extension}";
             var filePath = Path.Combine(_env.WebRootPath, "uploads", fileName);
 
             var directory = Path.GetDirectoryName(filePath);
@@ -195,6 +201,8 @@ namespace UniDocs.Controllers
             }
 
             model.FilePath = "/uploads/" + fileName;
+            model.Description ??= string.Empty;
+            model.AcademicYear ??= string.Empty;
             model.UploadDate = DateTime.Now;
             model.DownloadCount = 0;
             model.Status = Models.Enums.DocumentStatusEnum.Approved;
