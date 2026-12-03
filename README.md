@@ -6,7 +6,7 @@ UniDocs is a modern, scalable web platform designed to streamline the sharing an
 
 
 ## ✨ Key Features
-- **AI-Assisted Summarization:** Automatically generates concise summaries of uploaded documents using AI, saving students valuable reading time.
+- **AI-Assisted Summarization:** Summarizes selected file excerpts and answers questions with source passages on demand.
 - **VIP Subscription Model:** A multi-tier account system with automated payment processing. VIP users enjoy dynamic download limits and exclusive premium features.
 - **Secure Authentication:** Robust user authentication and authorization using Cookie Authentication and BCrypt password hashing.
 - **Document Management:** Easy-to-use interface for uploading, categorizing, searching, and sharing digital resources.
@@ -29,7 +29,46 @@ UniDocs is a modern, scalable web platform designed to streamline the sharing an
 - **Security:** BCrypt.Net-Next
 - **Containerization:** Docker
 
-## 🚀 How to Run Locally
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/BondPhuPhamzZ/UniDocs.git
+## Chạy UniDocs trên máy phát triển
+
+Cài .NET 8 SDK và SQL Server. Chạy các lệnh sau từ thư mục chứa `UniDocs.sln`.
+
+```powershell
+git config --local core.hooksPath UniDocs/.githooks
+dotnet restore UniDocs/UniDocs.csproj
+```
+
+Nếu máy dùng SQL Server khác cấu hình Windows Authentication mặc định, đặt `ConnectionStrings:DefaultConnection` trong **Manage User Secrets** của project UniDocs. Ứng dụng dùng cơ chế seed hiện có để tạo schema cho database mới. Bản RAG này không thay đổi schema.
+
+**Cấu hình Gemini.** Trong Visual Studio, bấm phải project UniDocs → **Manage User Secrets**, thêm trường chuỗi `GeminiApiKey` và lưu giá trị trên máy phát triển. Nếu dùng PowerShell, đoạn sau nhận khóa qua ô nhập ẩn, tránh đưa giá trị vào lịch sử lệnh.
+
+```powershell
+$geminiInput = Read-Host "Gemini API key" -AsSecureString
+@{ GeminiApiKey = [Net.NetworkCredential]::new('', $geminiInput).Password } |
+    ConvertTo-Json -Compress |
+    dotnet user-secrets set --project UniDocs/UniDocs.csproj
+Remove-Variable geminiInput
+
+dotnet run --project UniDocs/UniDocs.csproj --launch-profile UniDocs
+```
+
+Máy chủ triển khai đọc các giá trị từ kho secret của môi trường chạy. Dùng tên `GeminiApiKey`, `ConnectionStrings__DefaultConnection`, `VnPay__TmnCode` và `VnPay__HashSecret`. Có thể chọn model bằng `Gemini__Model`. Model mặc định là `gemini-2.5-flash`. Với database mới cần tài khoản quản trị ban đầu, cung cấp `BootstrapAdmin__Email` và `BootstrapAdmin__Password` cho lần khởi động đầu tiên rồi gỡ khỏi cấu hình. Với tài khoản đã tồn tại, đổi mật khẩu ngay trong hệ thống. User Secrets dành cho máy phát triển. [Microsoft Learn](https://learn.microsoft.com/en-us/aspnet/core/security/app-secrets?view=aspnetcore-8.0)
+
+## AI đọc tài liệu như thế nào?
+
+1. Mở một tài liệu và chọn **Read with AI**. Để trống câu hỏi để tóm tắt, hoặc nhập một câu có thuật ngữ trong bài. Ví dụ, với đề cương có mục “chuẩn hóa dữ liệu”, hãy thử hỏi “Chuẩn hóa dữ liệu gồm những bước nào?”.
+2. UniDocs kiểm tra quyền xem rồi đọc phần chữ trong PDF, nội dung chính của DOCX hoặc chữ trên slide PPTX. Mỗi đoạn dài tối đa 1.100 ký tự và chồng 120 ký tự với đoạn kế tiếp trong cùng phần. PDF giữ số trang. DOCX giữ số đoạn. PPTX hiển thị mã phần slide trong tệp.
+3. Với câu hỏi, bộ truy xuất xếp hạng đoạn có từ trùng với câu hỏi, ưu tiên từ xuất hiện ở ít đoạn. Với tóm tắt, nó lấy tối đa năm đoạn trải từ đầu đến cuối. Máy chủ gửi câu hỏi và các đoạn đã chọn cho Gemini. Mở **Excerpts used** để kiểm tra bằng chứng gốc. Đây là RAG dùng từ khóa. [RAG trong .NET](https://learn.microsoft.com/en-us/dotnet/ai/conceptual/rag)
+4. Tệp đã tải lên trước đây dùng được nếu bản gốc còn trong thư mục uploads. Phần trích và bản tóm tắt có cache tối đa 30 phút trên từng tiến trình. Tên, kích thước hoặc thời điểm sửa tệp thay đổi sẽ tạo khóa cache mới. Chỉ bản tóm tắt được lưu lại để dùng chung.
+
+**Giới hạn.** Phần đọc AI nhận tệp tới 12 MiB, tối đa 300 trang PDF hoặc phần slide, 600 đoạn và giới hạn XML. Tệp scan cần OCR trước. Tóm tắt dài chỉ dựa trên các đoạn được chọn. Biểu đồ, hình ảnh, công thức dạng hình, bảng tính và định dạng Office cũ cần một luồng xử lý khác. Với câu hỏi dùng từ đồng nghĩa, đối chiếu trích đoạn trước khi dùng kết quả học tập.
+
+## Form và kiểm thử
+
+Trang chi tiết tải PDF khi người đọc chọn **Open PDF preview**. Nút yêu thích gửi trạng thái mong muốn và cập nhật ngay tại chỗ. Form thường vẫn có thể gửi theo luồng MVC. Thanh lọc môn học đếm tài liệu đã duyệt ngay trong SQL. AI giới hạn ba tác vụ đọc đồng thời và 60 yêu cầu/phút cho mỗi tiến trình.
+
+```powershell
+dotnet test UniDocs/Tests/UniDocs.Tests.csproj
+```
+
+Các test dùng tài liệu tổng hợp và mô phỏng phản hồi Gemini. Để kiểm tra kết nối thật sau khi cấu hình khóa, hãy tải lên PDF hai trang với một thông tin đặc trưng ở trang hai, hỏi về thông tin đó rồi đối chiếu câu trả lời và **Page 2** trong phần trích dẫn.
