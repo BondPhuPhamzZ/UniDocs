@@ -141,51 +141,28 @@
                     </div>
                 }
 
-                @* Nút Tóm tắt AI *@
-                <button id="btnAiSummary" onclick="loadAiSummary(@Model.Id)" class="btn btn-outline-primary fw-bold w-100" title="Tóm tắt nội dung bằng AI">
-                    Auto Summary
-                </button>
-                
-                @* Khu vực kết quả AI *@
-                <div id="aiResult" class="d-none mt-4 p-3 bg-white border border-2 border-primary">
-                    <h6 class="fw-bold text-primary mb-2">AI result</h6>
-                    <p id="aiText" class="small mb-0 text-dark"></p>
-                </div>
-
+                @if (Model.Status != UniDocs.Models.Enums.DocumentStatusEnum.Deleted)
+                {
+                    <form id="studyForm" asp-action="Ask" asp-route-id="@Model.Id" method="post">
+                        <label for="studyQuestion" class="form-label fw-bold">Study this document</label>
+                        <input id="studyQuestion" name="question" class="form-control" maxlength="300" placeholder="Ask a question (optional)" />
+                        <p class="small text-muted my-2">Leave blank for a summary. Gemini receives your question and selected excerpts. Supports text PDFs, DOCX and PPTX up to 12 MiB.</p>
+                        <button class="btn btn-outline-primary w-100" type="submit">Read with AI</button>
+                    </form>
+                    <div id="studyResult" class="small mt-3" role="status" aria-live="polite"></div>
+                    <details id="studySources" class="small mt-2" hidden>
+                        <summary>Excerpts used</summary>
+                        <ol></ol>
+                    </details>
+                }
             </div>
         </div>
 
     </div>
 </div>
 
-@* Tích hợp AI *@
 @section Scripts {
-    <script>
-            async function loadAiSummary(id) {
-            const btn = document.getElementById('btnAiSummary');
-            btn.disabled = true;
-            btn.innerHTML = '<span class="spinner-border spinner-border-sm text-primary me-2" role="status"></span><span class="text-dark fw-bold">Analyze...</span>';
-
-            try {
-                const res = await fetch(`/Document/AiSummary/${id}`);
-
-                if (!res.ok) {
-                    throw new Error(`HTTP ${res.status}`);
-                }
-
-                const data = await res.json();
-                document.getElementById('aiText').innerText = data.summary;
-                document.getElementById('aiResult').classList.remove('d-none');
-            } catch (err) {
-                document.getElementById('aiText').innerText =
-                    `Fail to connect: ${err.message}. Please try again.`;
-                document.getElementById('aiResult').classList.remove('d-none');
-            } finally {
-                btn.innerHTML = 'Summary again';
-                btn.disabled = false;
-            }
-        }
-    </script>
+    <script src="~/js/document-study.js" asp-append-version="true"></script>
 }
 
 <partial name="_OutOfCreditsModalPartial" />
