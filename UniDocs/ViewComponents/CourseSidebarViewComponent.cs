@@ -21,7 +21,7 @@ namespace UniDocs.ViewComponents
                     c.Documents.Count(d => d.Status == Models.Enums.DocumentStatusEnum.Approved)))
                 .ToListAsync();
 
-            return View(courses);
+            return View("~/Views/Shared/Components/CourseSideBar/Default.cshtml", courses);
         }
 
     }

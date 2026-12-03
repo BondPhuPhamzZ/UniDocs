@@ -1,4 +1,4 @@
-﻿@model IEnumerable<UniDocs.Models.Course>
+@model IEnumerable<UniDocs.ViewModels.CourseSidebarItem>
 @{
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
@@ -29,7 +29,6 @@
 
             @foreach (var course in Model)
             {
-                int docCount = course.Documents?.Count(d => d.Status == UniDocs.Models.Enums.DocumentStatusEnum.Approved) ?? 0;
                 bool isActiveCourse = currentController == "Course"
                     && currentAction == "Detail"
                     && currentId == course.Id.ToString();
@@ -37,7 +36,7 @@
                 <a asp-controller="Course" asp-action="Detail" asp-route-id="@course.Id"
                    class="list-group-item list-group-item-action border-0 d-flex justify-content-between align-items-center course-sidebar-link @(isActiveCourse ? "active-course-link shadow-sm" : "")">
                     <span class="text-truncate">@course.CourseName</span>
-                    <span class="fw-bold small ms-2 @(isActiveCourse ? "text-white" : "text-muted")">(@docCount)</span>
+                    <span class="fw-bold small ms-2 @(isActiveCourse ? "text-white" : "text-muted")">(@course.DocumentCount)</span>
                 </a>
             }
         </div>
