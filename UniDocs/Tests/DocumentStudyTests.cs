@@ -67,6 +67,54 @@ public sealed class DocumentStudyTests
     }
 
     [Fact]
+    public async Task MixedPageWithNativeHeadingExtractsTheScannedBody()
+    {
+        var builder = new PdfDocumentBuilder();
+        var font = builder.AddStandard14Font(Standard14Font.Helvetica);
+        var page = builder.AddPage(200, 200);
+        page.AddText("Lecture heading", 10, new PdfPoint(5, 190), font);
+        var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhVAAAAAElFTkSuQmCC");
+        page.AddPng(png, new PdfRectangle(10, 10, 190, 175));
+        var path = Path.Combine(root, "mixed-heading.pdf");
+        File.WriteAllBytes(path, builder.Build());
+
+        var chunks = await DocumentPassages.ReadAsync(new FileInfo(path), default, (_, scannedPage, _) =>
+        {
+            Assert.Equal(1, scannedPage);
+            return Task.FromResult("Phương trình đường thẳng");
+        });
+        var match = Assert.Single(DocumentPassages.Retrieve(chunks, "duong thang"));
+        Assert.Contains("Lecture heading", match.Text);
+        Assert.Contains("đường thẳng", match.Text);
+        Assert.Equal(1, match.Page);
+    }
+
+    [Fact]
+    public void RetrievalPreservesExactTermsAndRestrictsExplicitPages()
+    {
+        Passage[] chunks =
+        [
+            new("Page 1, passage 1", "ModelState signals parsing errors.") { Page = 1 },
+            new("Page 2, passage 1", "Kiểm tra ModelState.IsValid để xác thực dữ liệu.") { Page = 2 },
+            new("Page 3, passage 1", "Guest responses are stored in the repository.") { Page = 3 }
+        ];
+        Assert.Equal(2, DocumentPassages.Retrieve(chunks, "ModelState.IsValid").First().Page);
+        Assert.Equal(2, Assert.Single(DocumentPassages.Retrieve(chunks, "xac thuc du lieu")).Page);
+        Assert.Equal(2, Assert.Single(DocumentPassages.Retrieve(chunks, "Tóm tắt trang 2")).Page);
+        Assert.Empty(DocumentPassages.Retrieve(chunks, "ModelState.IsValid on page 4"));
+        Assert.Empty(DocumentPassages.Retrieve(chunks, "where are the bank account details"));
+    }
+
+    [Fact]
+    public async Task WordKeepsParagraphBoundariesInSourceExcerpts()
+    {
+        var file = Office("paragraphs.docx", ("word/document.xml",
+            "<document><p><t>First heading</t></p><p><t>Second paragraph</t></p></document>"));
+        var excerpt = Assert.Single(await DocumentPassages.ReadAsync(file, default));
+        Assert.Equal("First heading\nSecond paragraph", excerpt.Text);
+    }
+
+    [Fact]
     public async Task PresentationUsesNumericPartOrderAndExcludesNotes()
     {
         var file = Office("deck.pptx", ("ppt/slides/slide10.xml", "<p><t>End</t></p>"),
