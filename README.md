@@ -61,7 +61,7 @@ Máy chủ triển khai đọc các giá trị từ kho secret của môi trư�
 3. Với câu hỏi, bộ truy xuất xếp hạng đoạn có từ trùng với câu hỏi, ưu tiên từ xuất hiện ở ít đoạn. Với tóm tắt, nó lấy tối đa năm đoạn trải từ đầu đến cuối. Máy chủ gửi câu hỏi và các đoạn đã chọn cho Gemini. Mở **Excerpts used** để kiểm tra bằng chứng gốc. Đây là RAG dùng từ khóa. [RAG trong .NET](https://learn.microsoft.com/en-us/dotnet/ai/conceptual/rag)
 4. Tệp đã tải lên trước đây dùng được nếu bản gốc còn trong thư mục uploads. Phần trích và bản tóm tắt có cache tối đa 30 phút trên từng tiến trình. Tên, kích thước hoặc thời điểm sửa tệp thay đổi sẽ tạo khóa cache mới. Chỉ bản tóm tắt được lưu lại để dùng chung.
 
-**Giới hạn.** Phần đọc AI nhận tệp tới 12 MiB, tối đa 300 trang PDF hoặc phần slide, 600 đoạn và giới hạn XML. Tệp scan cần OCR trước. Tóm tắt dài chỉ dựa trên các đoạn được chọn. Biểu đồ, hình ảnh, công thức dạng hình, bảng tính và định dạng Office cũ cần một luồng xử lý khác. Với câu hỏi dùng từ đồng nghĩa, đối chiếu trích đoạn trước khi dùng kết quả học tập.
+**Giới hạn.** Phần đọc AI nhận tệp tới 12 MiB, tối đa 300 trang PDF hoặc phần slide, 600 đoạn và giới hạn XML. PDF scan có thể chạy OCR nếu máy chủ đã cài công cụ nhận dạng. Tóm tắt dài chỉ dựa trên các đoạn được chọn. Biểu đồ, hình ảnh, công thức dạng hình, bảng tính và định dạng Office cũ cần một luồng xử lý khác. Với câu hỏi dùng từ đồng nghĩa, đối chiếu trích đoạn trước khi dùng kết quả học tập.
 
 ## Form và kiểm thử
 
@@ -72,6 +72,29 @@ dotnet test UniDocs/Tests/UniDocs.Tests.csproj
 ```
 
 Các test dùng tài liệu tổng hợp và mô phỏng phản hồi Gemini. Để kiểm tra kết nối thật sau khi cấu hình khóa, hãy tải lên PDF hai trang với một thông tin đặc trưng ở trang hai, hỏi về thông tin đó rồi đối chiếu câu trả lời và **Page 2** trong phần trích dẫn.
+
+## Bật OCR và ảnh xem trước PDF
+
+UniDocs đọc lớp chữ gốc trước. Với trang PDF chứa ảnh và thiếu chữ, Poppler dựng ảnh trang, rồi Tesseract nhận dạng chữ tiếng Việt và tiếng Anh trên máy chủ. UniDocs dùng số trang gốc trong kết quả tìm kiếm. Gemini nhận câu hỏi và đoạn chữ được chọn. Ảnh scan gốc được xử lý tại máy chủ UniDocs.
+
+- Windows. Cài [Poppler](https://github.com/oschwartz10612/poppler-windows/releases) và [Tesseract](https://github.com/tesseract-ocr/tesseract/releases). Kiểm tra `tesseract --list-langs` có `eng` và `vie`. Nếu thiếu tiếng Việt, đặt `vie.traineddata` từ [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast) vào thư mục `tessdata`.
+- Ubuntu hoặc Debian. Cài `poppler-utils`, `tesseract-ocr`, `tesseract-ocr-eng` và `tesseract-ocr-vie`. UniDocs mặc định tìm `pdftoppm` và `tesseract` trên `PATH`.
+- Trong môi trường Development, nếu công cụ nằm ngoài `PATH`, tạo `UniDocs/appsettings.Local.json` ở cạnh project và dùng cấu hình ví dụ bên dưới. Git bỏ qua tệp này và bản publish không đóng gói nó. Khi chạy server hoặc container, cài công cụ trong môi trường chạy và dùng `PdfTools__PopplerPath`, `PdfTools__TesseractPath`, `PdfTools__TessdataPath` nếu cần. Dockerfile Windows hiện tại chưa đóng gói các công cụ OCR.
+
+```json
+{
+  "PdfTools": {
+    "PopplerPath": "D:/tools/poppler/Library/bin/pdftoppm.exe",
+    "TesseractPath": "D:/tools/tesseract/tesseract.exe",
+    "TessdataPath": "D:/tools/tesseract/tessdata",
+    "OcrLanguages": "eng+vie"
+  }
+}
+```
+
+Khởi động lại ứng dụng để đọc cấu hình. Mở PDF scan có một đoạn chữ dễ đọc và kiểm tra cả câu trả lời lẫn số trang dưới **Excerpts used**. OCR giới hạn 24 trang ảnh trong tệp PDF tối đa 12 MiB. Với tài liệu dài, hãy tải lên phần cần hỏi. Với DOCX/PPTX chỉ chứa ảnh, xuất sang PDF để chạy OCR.
+
+Trang chủ và danh sách tài liệu dùng ảnh JPEG trang đầu của PDF đã duyệt. Trình duyệt tải ảnh gần vùng đang xem. UniDocs giữ ảnh trong cache giới hạn dung lượng của tiến trình. Card vẫn hiện biểu tượng định dạng khi file không có ảnh xem trước.
 
 ## Đăng ký và kiểm thử VNPay Sandbox
 
