@@ -107,6 +107,18 @@ public sealed class DocumentOcrLayoutTests
     }
 
     [Fact]
+    public void OneSharedVietnameseWordIsInsufficientForALongerQuestion()
+    {
+        const string question = "Làm sao để chỉ hiển thị khách xác nhận tham dự?";
+        Passage[] distractor = [new("Page 15", "Tạo một trang gửi thư mời đến dự buổi họp.")];
+        Passage[] answer = [new("Page 10", "Chỉ hiển thị khách đã xác nhận tham dự.")];
+
+        Assert.False(DocumentRetrieval.HasStrongMatch(question, distractor));
+        Assert.True(DocumentRetrieval.HasStrongMatch(question, answer));
+        Assert.True(DocumentRetrieval.HasStrongMatch("Tóm tắt trang 10", answer));
+    }
+
+    [Fact]
     public void DarkScreenshotContrastPreservesImageDimensionsAndSkipsLightOrInvalidData()
     {
         byte[] dark = [.. "P6\n3 1\n255\n"u8, 35, 35, 35, 20, 65, 130, 126, 221, 207];

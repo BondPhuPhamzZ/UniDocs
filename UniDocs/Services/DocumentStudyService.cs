@@ -60,7 +60,7 @@ public sealed class DocumentStudyService(DocumentUploadFile files, IConfiguratio
                     cache.Set(extractionKey, chunks, Options(100 + chunks.Sum(c => c.Text.Length + 100)));
                 }
                 var sources = DocumentPassages.Retrieve(chunks, question);
-                if (sources.All(source => source.NeedsVerification) && HasVietnameseText(question) &&
+                if (HasVietnameseText(question) && !DocumentRetrieval.HasStrongMatch(question, sources) &&
                     await TryEnglishSearchTerms(question, token) is { } terms)
                 {
                     var expanded = DocumentRetrieval.Select(chunks, question, terms);
