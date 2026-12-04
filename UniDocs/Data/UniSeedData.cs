@@ -11,6 +11,7 @@ namespace UniDocs.Data
             var securityService = serviceProvider.GetRequiredService<UniDocs.Services.SecurityService>();
 
             context.Database.EnsureCreated();
+            await VnPayOrderSchema.EnsureCreatedAsync(context);
 
             // TK Admin 
             var settings = serviceProvider.GetRequiredService<IConfiguration>();
