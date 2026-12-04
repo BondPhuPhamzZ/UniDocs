@@ -12,9 +12,9 @@
     </div>
 
     <div class="card-body">
-        <form asp-controller="Course" asp-action="SearchSidebar" method="get">
+        <form asp-controller="Course" asp-action="Search" method="get">
             <div class="input-group input-group-sm mb-3">
-                <input type="text" name="query" class="form-control rounded-start" placeholder="Search courses or docs..." />
+                <input type="search" name="query" maxlength="120" aria-label="Search courses and documents" class="form-control rounded-start" placeholder="Search courses or docs..." />
                 <button class="btn btn-primary rounded-end px-3" type="submit">
                     <i class="bi bi-search"></i>
                 </button>
