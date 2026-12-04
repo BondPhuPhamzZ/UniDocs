@@ -295,6 +295,18 @@ h1, h2, h3, h4, h5, h6, .text-dark, .navbar-brand {
     margin-top: .65rem;
 }
 
+.study-source-excerpt {
+    white-space: pre-wrap;
+}
+
+.study-source-image {
+    max-width: 100%;
+    height: auto;
+    border: 1px solid var(--bs-border-color, #dee2e6);
+    border-radius: .25rem;
+    margin-top: .25rem;
+}
+
 .document-card-hover {
     transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
