@@ -58,7 +58,7 @@ Máy chủ triển khai đọc các giá trị từ kho secret của môi trư�
 
 1. Mở một tài liệu và chọn **Read with AI**. Để trống câu hỏi để tóm tắt, hoặc nhập một câu có thuật ngữ trong bài. Ví dụ, với đề cương có mục “chuẩn hóa dữ liệu”, hãy thử hỏi “Chuẩn hóa dữ liệu gồm những bước nào?”.
 2. UniDocs kiểm tra quyền xem rồi đọc phần chữ trong PDF, nội dung chính của DOCX hoặc chữ trên slide PPTX. Mỗi đoạn dài tối đa 1.100 ký tự và chồng 120 ký tự với đoạn kế tiếp trong cùng phần. PDF giữ số trang. DOCX giữ số đoạn. PPTX hiển thị mã phần slide trong tệp.
-3. Với câu hỏi, bộ truy xuất xếp hạng đoạn có từ trùng với câu hỏi, ưu tiên từ xuất hiện ở ít đoạn. Với tóm tắt, nó lấy tối đa năm đoạn trải từ đầu đến cuối. Máy chủ gửi câu hỏi và các đoạn đã chọn cho Gemini. Mở **Excerpts used** để kiểm tra bằng chứng gốc. Đây là RAG dùng từ khóa. [RAG trong .NET](https://learn.microsoft.com/en-us/dotnet/ai/conceptual/rag)
+3. Với câu hỏi, bộ truy xuất xếp hạng đoạn có từ trùng với câu hỏi, ưu tiên từ xuất hiện ở ít đoạn. Với tóm tắt, nó lấy tối đa năm đoạn trải từ đầu đến cuối. Máy chủ gửi câu hỏi và các đoạn đã chọn cho Gemini. Mở **Source passages** để xem đoạn gốc và vị trí trong tài liệu. Danh sách mặc định thu gọn và vẫn mở được khi Gemini gặp lỗi sau khi UniDocs tìm thấy đoạn phù hợp. Đây là RAG dùng từ khóa. [RAG trong .NET](https://learn.microsoft.com/en-us/dotnet/ai/conceptual/rag)
 4. Tệp đã tải lên trước đây dùng được nếu bản gốc còn trong thư mục uploads. Phần trích và bản tóm tắt có cache tối đa 30 phút trên từng tiến trình. Tên, kích thước hoặc thời điểm sửa tệp thay đổi sẽ tạo khóa cache mới. Chỉ bản tóm tắt được lưu lại để dùng chung.
 
 **Giới hạn.** Phần đọc AI nhận tệp tới 12 MiB, tối đa 300 trang PDF hoặc phần slide, 600 đoạn và giới hạn XML. PDF scan có thể chạy OCR nếu máy chủ đã cài công cụ nhận dạng. Tóm tắt dài chỉ dựa trên các đoạn được chọn. Biểu đồ, hình ảnh, công thức dạng hình, bảng tính và định dạng Office cũ cần một luồng xử lý khác. Với câu hỏi dùng từ đồng nghĩa, đối chiếu trích đoạn trước khi dùng kết quả học tập.
@@ -92,7 +92,7 @@ UniDocs đọc lớp chữ gốc trước. Với trang PDF chứa ảnh và thi�
 }
 ```
 
-Khởi động lại ứng dụng để đọc cấu hình. Mở PDF scan có một đoạn chữ dễ đọc và kiểm tra cả câu trả lời lẫn số trang dưới **Excerpts used**. OCR giới hạn 24 trang ảnh trong tệp PDF tối đa 12 MiB. Với tài liệu dài, hãy tải lên phần cần hỏi. Với DOCX/PPTX chỉ chứa ảnh, xuất sang PDF để chạy OCR.
+Khởi động lại ứng dụng để đọc cấu hình. Mở PDF scan có một đoạn chữ dễ đọc và kiểm tra cả câu trả lời lẫn số trang dưới **Source passages**. OCR giới hạn 24 trang ảnh trong tệp PDF tối đa 12 MiB. Với tài liệu dài, hãy tải lên phần cần hỏi. Với DOCX/PPTX chỉ chứa ảnh, xuất sang PDF để chạy OCR.
 
 Trang chủ và danh sách tài liệu dùng ảnh JPEG trang đầu của PDF đã duyệt. Trình duyệt tải ảnh gần vùng đang xem. UniDocs giữ ảnh trong cache giới hạn dung lượng của tiến trình. Card vẫn hiện biểu tượng định dạng khi file không có ảnh xem trước.
 
