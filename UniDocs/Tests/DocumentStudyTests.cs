@@ -125,6 +125,22 @@ public sealed class DocumentStudyTests
         Assert.Single(result.Sources);
     }
 
+    [Fact]
+    public async Task QuestionRetriesAConnectionFailureBeforeTheProviderResponds()
+    {
+        var provider = new RecordingProvider(attempt => attempt == 1
+            ? throw new HttpRequestException(HttpRequestError.ConnectionError, "Fixture connection failure")
+            : RecordingProvider.AnswerResponse());
+        using var reader = ReaderWithQuestionFixture(provider);
+
+        var result = await reader.Answer(1, "/uploads/lesson.docx", "chlorophyll", default);
+
+        Assert.NotNull(result);
+        Assert.Null(result.ErrorStatus);
+        Assert.Equal("Test answer", result.Summary);
+        Assert.Equal(2, provider.Requests.Count);
+    }
+
     [Theory]
     [InlineData(503, 503, 2, "temporarily unavailable")]
     [InlineData(429, 429, 1, "request limit")]
