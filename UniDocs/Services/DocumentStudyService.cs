@@ -75,8 +75,8 @@ public sealed class DocumentStudyService(IWebHostEnvironment environment, IConfi
         }
         catch (HttpRequestException ex)
         {
-            logger.LogWarning("Gemini request failed for {Mode} on document {DocumentId}: HTTP {StatusCode}",
-                mode, id, ex.StatusCode);
+            logger.LogWarning("Gemini request failed for {Mode} on document {DocumentId}: HTTP {StatusCode}, {RequestError}",
+                mode, id, ex.StatusCode, ex.HttpRequestError);
             return ex.StatusCode switch
             {
                 HttpStatusCode.TooManyRequests => Error("The AI service reached its request limit. Try again shortly.", 429),
@@ -129,9 +129,21 @@ public sealed class DocumentStudyService(IWebHostEnvironment environment, IConfi
                 contents = new[] { new { parts = new[] { new { text = payload } } } },
                 generationConfig = new { maxOutputTokens = attempt == 0 ? 1600 : 3200 }
             });
-            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, requestToken);
-            if (attempt == 0 && response.StatusCode is HttpStatusCode.BadGateway
-                or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout)
+            HttpResponseMessage sent;
+            try
+            {
+                sent = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, requestToken);
+            }
+            catch (HttpRequestException ex) when (attempt == 0 && ex.StatusCode == null
+                && ex.HttpRequestError is HttpRequestError.ConnectionError or HttpRequestError.NameResolutionError
+                    or HttpRequestError.ResponseEnded)
+            {
+                await Task.Delay(350, requestToken);
+                continue;
+            }
+            using var response = sent;
+            if (attempt == 0 && response.StatusCode is
+                (HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout))
             {
                 await Task.Delay(350, requestToken);
                 continue;
