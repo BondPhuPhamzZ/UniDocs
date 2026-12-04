@@ -39,3 +39,20 @@ Xác nhận website của merchant Sandbox đã được VNPay phê duyệt và
 thành HTTPS công khai của staging. Với một giao dịch test, xác minh
 đơn được thanh toán qua IPN, VIP chỉ được cộng một lần khi IPN được gửi lại,
 và trang trả về hiển thị đúng trạng thái. Giữ giá trị khóa trong cấu hình máy chủ.
+
+## Đánh giá Read with AI
+
+Luồng đọc trích văn bản và số trang từ PDF, chạy OCR cho trang scan và một số
+trang có ảnh lớn kèm ít văn bản, sau đó chia theo đoạn hoặc câu khi có thể.
+Câu hỏi dùng BM25 trên các từ đã chuẩn hóa, ưu tiên cụm khớp nguyên văn.
+Yêu cầu như `tóm tắt trang 8` giới hạn truy xuất vào trang PDF tương ứng.
+Mỗi câu hỏi gửi tối đa 5 đoạn với nhãn nguồn cho Gemini, còn tóm tắt dùng
+tối đa 8 đoạn mẫu và báo khi chỉ dựa trên mẫu. DOCX và PPTX vẫn đọc phần chữ.
+
+Trên staging, giữ một bộ 40–50 câu hỏi đã gắn trang hoặc đoạn bằng chứng.
+Bao gồm PDF scan, trang trộn, truy vấn không dấu, tên hàm, câu hỏi chéo ngôn
+ngữ và câu hỏi không có đáp án. Đo tỷ lệ tìm đúng nguồn trong 5 đoạn đầu,
+độ chính xác của câu trả lời theo bằng chứng và độ trễ p95. Dùng cùng bộ câu
+hỏi khi thử embeddings đa ngôn ngữ và hợp nhất kết quả từ khóa với kết quả
+ngữ nghĩa. Chỉ bật luồng đó sau khi xác nhận được chất lượng, độ trễ và
+cách xử lý dữ liệu tài liệu với nhà cung cấp hoặc mô hình cục bộ.

@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Text.Json.Serialization;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml;
@@ -7,7 +8,10 @@ using UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor;
 
 namespace UniDocs.Services;
 
-public sealed record Passage(string Source, string Text);
+public sealed record Passage(string Source, string Text)
+{
+    [JsonIgnore] public int? Page { get; init; }
+}
 
 public static class DocumentPassages
 {
@@ -38,21 +42,31 @@ public static class DocumentPassages
                         token.ThrowIfCancellationRequested();
                         var page = pdf.GetPage(i);
                         var text = ContentOrderTextExtractor.GetText(page);
-                        if (readScannedPage != null && !text.Any(char.IsLetter) && page.NumberOfImages > 0)
+                        bool hasText = text.Any(char.IsLetterOrDigit);
+                        if (readScannedPage != null && page.NumberOfImages > 0 && (!hasText ||
+                            Regex.Matches(text, @"[\p{L}\p{Nd}]+").Count < 12 &&
+                            page.GetImages().Any(image => image.BoundingBox.Width * image.BoundingBox.Height >=
+                                0.55 * page.Width * page.Height)))
                         {
                             if (++scannedPages > MaxScannedPages)
                                 throw new StudyInputException("OCR supports up to 24 scanned pages per file. Try a shorter extract.");
                             try
                             {
                                 var recognized = await readScannedPage(file, i, deadline.Token);
-                                if (recognized.Any(char.IsLetterOrDigit)) text = recognized;
+                                if (recognized.Any(char.IsLetterOrDigit))
+                                {
+                                    string native = Regex.Replace(text, @"\s+", " ").Trim();
+                                    string scanned = Regex.Replace(recognized, @"\s+", " ");
+                                    text = !hasText || scanned.Contains(native, StringComparison.OrdinalIgnoreCase)
+                                        ? recognized : text.TrimEnd() + "\n" + recognized;
+                                }
                             }
                             catch (OperationCanceledException) when (!token.IsCancellationRequested)
                             {
                                 throw new StudyInputException("OCR ran out of time. Try a shorter PDF.");
                             }
                         }
-                        Add($"Page {i}", text);
+                        Add($"Page {i}", text, i);
                     }
                 }
                 break;
@@ -88,17 +102,38 @@ public static class DocumentPassages
                 : "No readable text found in this Office file. Export image-only pages to PDF to use OCR.");
         return chunks;
 
-        void Add(string source, string text)
+        void Add(string source, string text, int? page = null)
         {
-            text = Regex.Replace(text, @"\s+", " ").Trim();
+            text = Regex.Replace(text.Replace("\r\n", "\n").Replace('\r', '\n'), @"[^\S\n]+", " ").Trim();
             if (!text.Any(char.IsLetterOrDigit)) return;
             int part = 0;
-            for (int start = 0; start < text.Length; start += ChunkSize - 120)
+            int start = 0;
+            while (start < text.Length)
             {
                 if (chunks.Count >= MaxChunks) throw TooLong();
-                int length = Math.Min(ChunkSize, text.Length - start);
-                chunks.Add(new Passage($"{source}, passage {++part}", text.Substring(start, length)));
-                if (start + length == text.Length) break;
+                int end = Math.Min(start + ChunkSize, text.Length);
+                int boundary = end;
+                bool paragraphBreak = false;
+                if (end < text.Length)
+                {
+                    var window = text.AsSpan(start + ChunkSize / 2, ChunkSize / 2);
+                    int cut = window.LastIndexOf('\n');
+                    paragraphBreak = cut >= 0;
+                    if (cut < 0)
+                    {
+                        cut = window.LastIndexOf(". ".AsSpan(), StringComparison.Ordinal);
+                        cut = cut >= 0 ? cut + 1 : window.LastIndexOf(' ');
+                    }
+                    if (cut >= 0) boundary = start + ChunkSize / 2 + cut;
+                }
+
+                var passage = text[start..boundary].Trim();
+                if (passage.Any(char.IsLetterOrDigit))
+                    chunks.Add(new Passage($"{source}, passage {++part}", passage) { Page = page });
+                if (boundary == text.Length) break;
+                start = paragraphBreak ? boundary : Math.Max(start + 1, boundary - 120);
+                while (start < boundary && !char.IsWhiteSpace(text[start - 1]) && !char.IsWhiteSpace(text[start])) start++;
+                while (start < text.Length && char.IsWhiteSpace(text[start])) start++;
             }
         }
     }
@@ -121,7 +156,7 @@ public static class DocumentPassages
             else if (xml.NodeType == XmlNodeType.EndElement)
             {
                 inText = false;
-                if (xml.LocalName == "p") text.Append(' ');
+                if (xml.LocalName == "p") text.Append('\n');
             }
             else if (inText && xml.NodeType is XmlNodeType.Text or XmlNodeType.CDATA)
                 text.Append(xml.Value);
@@ -131,27 +166,8 @@ public static class DocumentPassages
 
     static StudyInputException TooLong() => new("This file exceeds the AI reading limit. Try a shorter extract.");
 
-    public static IReadOnlyList<Passage> Retrieve(IReadOnlyList<Passage> chunks, string question)
-    {
-        const int limit = 5;
-        if (question.Length == 0)
-        {
-            if (chunks.Count <= limit) return chunks;
-            return Enumerable.Range(0, limit).Select(i => chunks[i * (chunks.Count - 1) / (limit - 1)]).ToList();
-        }
-
-        var terms = Words(question);
-        var matches = chunks.Select(c => (Chunk: c, Hits: Words(c.Text).Intersect(terms).ToArray())).ToList();
-        var weights = matches.SelectMany(row => row.Hits).GroupBy(t => t)
-            .ToDictionary(g => g.Key, g => Math.Log(1 + (double)chunks.Count / g.Count()));
-        return matches.Where(row => row.Hits.Length > 0)
-            .OrderByDescending(row => row.Hits.Sum(t => weights[t]))
-            .Take(limit).Select(row => row.Chunk).ToList();
-    }
-
-    static HashSet<string> Words(string value) =>
-        Regex.Matches(value.Normalize().ToLowerInvariant(), @"[\p{L}\p{M}\p{Nd}]+")
-            .Select(m => m.Value).ToHashSet(StringComparer.Ordinal);
+    public static IReadOnlyList<Passage> Retrieve(IReadOnlyList<Passage> chunks, string question) =>
+        DocumentRetrieval.Select(chunks, question);
 }
 
 public sealed class StudyInputException(string message) : Exception(message);
