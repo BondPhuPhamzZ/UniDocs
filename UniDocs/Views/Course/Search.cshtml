@@ -1,0 +1,40 @@
+@model UniDocs.ViewModels.LibrarySearchViewModel
+@{
+    ViewData["Title"] = "Search";
+}
+
+<div class="container py-4">
+    <h1 class="headline-md mb-4">Search results for “@Model.Query”</h1>
+
+    <section aria-labelledby="documentResults" class="mb-4">
+        <h2 id="documentResults" class="title-lg mb-3">Documents</h2>
+        @if (Model.Documents.Count == 0)
+        {
+            <p class="text-muted">No matching documents.</p>
+        }
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
+            @foreach (var document in Model.Documents)
+            {
+                <div class="col"><partial name="_DocumentCardPartial" model="document" /></div>
+            }
+        </div>
+        <partial name="_PaginationPartial" model="@(new UniDocs.ViewModels.PaginationViewModel(
+            Model.DocumentPage, Model.DocumentPages, "Search", new { query = Model.Query, coursePage = Model.CoursePage }, "documentPage"))" />
+    </section>
+
+    <section aria-labelledby="courseResults">
+        <h2 id="courseResults" class="title-lg mb-3">Courses</h2>
+        @if (Model.Courses.Count == 0)
+        {
+            <p class="text-muted">No matching courses.</p>
+        }
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
+            @foreach (var course in Model.Courses)
+            {
+                <div class="col"><partial name="_CourseCardPartial" model="course" /></div>
+            }
+        </div>
+        <partial name="_PaginationPartial" model="@(new UniDocs.ViewModels.PaginationViewModel(
+            Model.CoursePage, Model.CoursePages, "Search", new { query = Model.Query, documentPage = Model.DocumentPage }, "coursePage"))" />
+    </section>
+</div>

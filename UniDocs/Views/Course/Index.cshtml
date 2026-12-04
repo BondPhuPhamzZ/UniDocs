@@ -1,4 +1,4 @@
-@model IEnumerable<UniDocs.Models.Course>
+@model IEnumerable<UniDocs.ViewModels.CourseCardItem>
 @{
     ViewData["Title"] = "Course Categories";
 }
@@ -41,6 +41,6 @@
 
 
     @* Thanh phân trang *@
-    <partial name="_PaginationPartial" model="@(new UniDocs.ViewModels.PaginationViewModel { CurrentPage = ViewBag.CurrentPage ?? 1, TotalPages = ViewBag.TotalPages ?? 1, UrlTemplate = Url.Action("Index", new { query = ViewBag.SearchQuery, page = "{0}" })?.Replace("%7B0%7D", "{0}") })" />
+    <partial name="_PaginationPartial" model="@(new UniDocs.ViewModels.PaginationViewModel(ViewBag.CurrentPage, ViewBag.TotalPages, "Index", new { query = ViewBag.SearchQuery }))" />
 
 </div>
