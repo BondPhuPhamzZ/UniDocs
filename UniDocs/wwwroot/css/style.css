@@ -262,6 +262,39 @@ h1, h2, h3, h4, h5, h6, .text-dark, .navbar-brand {
     visibility: visible;
 }
 
+.study-answer,
+.study-sources {
+    overflow-wrap: anywhere;
+}
+
+.study-answer h3 {
+    font-size: 1rem;
+}
+
+.study-answer li + li,
+.study-sources li + li {
+    margin-top: .5rem;
+}
+
+.study-answer > :last-child,
+.study-sources > :last-child {
+    margin-bottom: 0;
+}
+
+.study-sources {
+    border-top: 1px solid var(--bs-border-color, #dee2e6);
+    padding-top: .65rem;
+}
+
+.study-sources summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.study-sources ol {
+    margin-top: .65rem;
+}
+
 .document-card-hover {
     transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
