@@ -45,9 +45,22 @@ và trang trả về hiển thị đúng trạng thái. Giữ giá trị khóa t
 ## Đánh giá Read with AI
 
 Luồng đọc trích văn bản và số trang từ PDF, chạy OCR cho trang scan và một số
-trang có ảnh lớn kèm ít văn bản, sau đó chia theo đoạn hoặc câu khi có thể.
-Câu hỏi dùng BM25 trên các từ đã chuẩn hóa, ưu tiên cụm khớp nguyên văn.
-Yêu cầu như `tóm tắt trang 8` giới hạn truy xuất vào trang PDF tương ứng.
+trang có ảnh lớn kèm ít văn bản. Với tài liệu xuất bốn slide trên một trang
+và có đủ dấu hiệu bố cục, UniDocs trích riêng từng ô. Scan một cột hoặc
+bố cục chưa xác định được vẫn dùng nhận dạng khối trên toàn trang.
+Ảnh chụp nền tối đủ lớn trong một ô có thể được tăng tương phản và đọc lại
+riêng với một giới hạn thời gian ngắn.
+Nguồn OCR có thể kèm ảnh vùng gốc và dấu hiệu cần đối chiếu. Liên kết ảnh
+có hiệu lực 30 phút, gắn với bản tệp đã đọc và kiểm tra lại quyền xem khi mở.
+Khi chạy nhiều phiên bản ứng dụng sau bộ cân bằng tải, dùng chung kho
+khóa ASP.NET Core Data Protection để các phiên bản xác minh được liên kết.
+
+Câu hỏi dùng BM25 trên các từ đã chuẩn hóa, ưu tiên cụm khớp nguyên văn và
+đoạn OCR có chất lượng tốt hơn. Yêu cầu như `tóm tắt trang 8` chỉ đọc trang
+PDF đã chỉ định nếu chưa có bản trích xuất lưu trong bộ nhớ.
+Câu tiếng Việt thiếu kết quả đáng tin có thể được gửi tới Gemini để lấy
+thêm từ khóa tiếng Anh, tối đa một yêu cầu bổ sung. Lượt dịch chỉ nhận câu
+hỏi, còn nguồn trả lời vẫn lấy từ tài liệu và phạm vi trang đã chọn.
 Mỗi câu hỏi gửi tối đa 5 đoạn với nhãn nguồn cho Gemini, còn tóm tắt dùng
 tối đa 8 đoạn mẫu và báo khi chỉ dựa trên mẫu. DOCX và PPTX vẫn đọc phần chữ.
 
