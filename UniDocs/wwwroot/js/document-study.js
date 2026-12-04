@@ -130,6 +130,24 @@ function renderStudySource(passage) {
     return item;
 }
 
+function pauseStudyButton(button, seconds) {
+    const label = button.textContent;
+    const until = Date.now() + seconds * 1000;
+    const refresh = () => {
+        const remaining = Math.ceil((until - Date.now()) / 1000);
+        if (remaining <= 0) {
+            button.textContent = label;
+            button.disabled = false;
+            return;
+        }
+        button.textContent = remaining >= 60
+            ? `Try again in ${Math.ceil(remaining / 60)} min`
+            : `Try again in ${remaining}s`;
+        setTimeout(refresh, 1000);
+    };
+    refresh();
+}
+
 document.querySelector('#studyForm')?.addEventListener('submit', async event => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -144,8 +162,11 @@ document.querySelector('#studyForm')?.addEventListener('submit', async event => 
     sources.open = false;
     sources.hidden = true;
     list.replaceChildren();
+    let retryAfter = 0;
     try {
         const response = await fetch(form.action, { method: 'POST', body: new FormData(form) });
+        if (response.status === 429 || response.status === 503)
+            retryAfter = Number(response.headers.get('Retry-After')) || 0;
         const isJson = response.headers.get('content-type')?.includes('application/json');
         const data = isJson ? await response.json() : null;
         const answer = data?.summary ?? (response.status === 429
@@ -160,6 +181,7 @@ document.querySelector('#studyForm')?.addEventListener('submit', async event => 
     } catch {
         result.textContent = 'Connection interrupted. Please try again.';
     } finally {
-        button.disabled = false;
+        if (Number.isFinite(retryAfter) && retryAfter > 0) pauseStudyButton(button, retryAfter);
+        else button.disabled = false;
     }
 });
