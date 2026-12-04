@@ -29,6 +29,8 @@ ghi cho người dùng của container. Cấp cấu hình SQL Server, Gemini và
 qua kho bí mật hoặc biến môi trường do máy chủ quản lý. Ứng dụng lắng nghe
 trên cổng 8080. Môi trường chạy ngoài container cần cài `pdftoppm` và
 `tesseract` với dữ liệu `eng`, `vie` hoặc cấu hình đường dẫn bằng nhóm `PdfTools`.
+OCR mặc định ưu tiên tiếng Việt với `vie+eng`. Dùng `PdfTools__OcrLanguages`
+để đặt thứ tự khác nếu bộ tài liệu triển khai chủ yếu dùng ngôn ngữ khác.
 Sau khi triển khai, thử ảnh bìa từ PDF có chữ và Read with AI từ PDF scan tiếng Việt.
 
 ## VNPay trên staging

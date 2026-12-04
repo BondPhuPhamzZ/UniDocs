@@ -16,7 +16,7 @@ public sealed class PdfImageTools(IConfiguration configuration)
         {
             var image = await RenderPage(file, page, 2400, "png", token);
             var arguments = new List<string> { "stdin", "stdout", "-l",
-                configuration["PdfTools:OcrLanguages"] ?? "eng+vie" };
+                configuration["PdfTools:OcrLanguages"] ?? "vie+eng" };
             if (configuration["PdfTools:TessdataPath"] is { Length: > 0 } dataPath)
             {
                 arguments.Add("--tessdata-dir");
