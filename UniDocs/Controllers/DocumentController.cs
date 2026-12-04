@@ -284,6 +284,7 @@ namespace UniDocs.Controllers
                 var currentUser = await _context.Users.Where(u => u.Id == int.Parse(userIdStr))
                     .Select(u => new { u.Credits, IsSaved = u.SavedDocuments!.Any(s => s.DocumentId == id) }).SingleOrDefaultAsync();
                 ViewBag.IsSaved = currentUser?.IsSaved ?? false;
+                ViewBag.UserCredits = currentUser?.Credits ?? 0;
             }
             else
             {
