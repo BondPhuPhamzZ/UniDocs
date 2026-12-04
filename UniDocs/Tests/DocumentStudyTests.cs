@@ -106,7 +106,54 @@ public sealed class DocumentStudyTests
         await Assert.ThrowsAsync<StudyInputException>(() => reader.Answer(1, "/uploads/../config", "", default));
     }
 
-    private sealed class RecordingProvider : HttpMessageHandler, IHttpClientFactory
+    [Fact]
+    public async Task QuestionRetriesWhenTheModelExhaustsItsOutputBudget()
+    {
+        var provider = new RecordingProvider(attempt => attempt == 1
+            ? new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new {
+                candidates = new[] { new { finishReason = "MAX_TOKENS" } }
+            }) }
+            : RecordingProvider.AnswerResponse());
+        using var reader = ReaderWithQuestionFixture(provider);
+
+        var result = await reader.Answer(1, "/uploads/lesson.docx", "chlorophyll", default);
+
+        Assert.NotNull(result);
+        Assert.Null(result.ErrorStatus);
+        Assert.Equal("Test answer", result.Summary);
+        Assert.Contains("3200", provider.Requests[1]);
+        Assert.Single(result.Sources);
+    }
+
+    [Theory]
+    [InlineData(503, 503, 2, "temporarily unavailable")]
+    [InlineData(429, 429, 1, "request limit")]
+    [InlineData(404, 503, 1, "configured model")]
+    public async Task QuestionPreservesSourcesAndReportsUpstreamFailures(
+        int providerStatus, int expectedStatus, int attempts, string expectedMessage)
+    {
+        var provider = new RecordingProvider(_ => new HttpResponseMessage((HttpStatusCode)providerStatus));
+        using var reader = ReaderWithQuestionFixture(provider);
+
+        var result = await reader.Answer(1, "/uploads/lesson.docx", "chlorophyll", default);
+
+        Assert.NotNull(result);
+        Assert.Equal(expectedStatus, result.ErrorStatus);
+        Assert.Equal(attempts, provider.Requests.Count);
+        Assert.Contains(expectedMessage, result.Summary);
+        Assert.Contains("chlorophyll", Assert.Single(result.Sources).Text);
+    }
+
+    private DocumentStudyService ReaderWithQuestionFixture(RecordingProvider provider)
+    {
+        Office("lesson.docx", ("word/document.xml", "<p><t>chlorophyll captures light</t></p>"));
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { WebRootPath = root });
+        builder.Configuration["GeminiApiKey"] = Guid.NewGuid().ToString();
+        return new DocumentStudyService(builder.Environment, builder.Configuration, provider,
+            NullLogger<DocumentStudyService>.Instance, new PdfImageTools(builder.Configuration));
+    }
+
+    private sealed class RecordingProvider(Func<int, HttpResponseMessage>? respond = null) : HttpMessageHandler, IHttpClientFactory
     {
         public List<string> Requests { get; } = [];
         public HttpClient CreateClient(string name) => new(this, disposeHandler: false) { BaseAddress = new Uri("https://example.invalid") };
@@ -116,9 +163,12 @@ public sealed class DocumentStudyTests
             Assert.Equal("/v1beta/models/gemini-3.5-flash-lite:generateContent", request.RequestUri!.AbsolutePath);
             Assert.DoesNotContain("key", request.RequestUri.Query);
             Assert.True(request.Headers.Contains("x-goog-api-key"));
-            return new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new {
+            return respond?.Invoke(Requests.Count) ?? AnswerResponse();
+        }
+
+        public static HttpResponseMessage AnswerResponse() =>
+            new(HttpStatusCode.OK) { Content = JsonContent.Create(new {
                 candidates = new[] { new { content = new { parts = new[] { new { text = "Test answer" } } } } }
             }) };
-        }
     }
 }

@@ -366,9 +366,9 @@ namespace UniDocs.Controllers
             try
             {
                 var answer = await _study.Answer(id, doc.FilePath, question, token);
-                return answer == null
-                    ? StatusCode(429, new { summary = "The reader is busy. Please try again shortly." })
-                    : Json(answer);
+                if (answer == null)
+                    return StatusCode(429, new { summary = "The reader is busy. Please try again shortly." });
+                return answer.ErrorStatus is int status ? StatusCode(status, answer) : Json(answer);
             }
             catch (StudyInputException ex) { return UnprocessableEntity(new { summary = ex.Message }); }
             catch (PdfToolException ex)
@@ -376,13 +376,6 @@ namespace UniDocs.Controllers
                 HttpContext.RequestServices.GetRequiredService<ILogger<DocumentController>>()
                     .LogWarning("OCR unavailable for document {Id}: {Reason}", id, ex.Message);
                 return StatusCode(503, new { summary = ex.Message });
-            }
-            catch (Exception ex) when (!token.IsCancellationRequested &&
-                ex is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException or InvalidOperationException)
-            {
-                HttpContext.RequestServices.GetRequiredService<ILogger<DocumentController>>()
-                    .LogWarning("Study provider unavailable for document {Id} ({ErrorType})", id, ex.GetType().Name);
-                return StatusCode(503, new { summary = "The AI reader is temporarily unavailable." });
             }
         }
     }
