@@ -16,6 +16,12 @@
 !UniDocs/Views/**
 !UniDocs/wwwroot/**
 UniDocs/wwwroot/uploads/**
+**/bin
+**/obj
+**/App_Data
+**/.git
+**/.vs
+**/Tests
 **/.env*
 **/secrets.json
 **/appsettings.Local.json
