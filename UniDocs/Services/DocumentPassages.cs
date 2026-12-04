@@ -12,10 +12,12 @@ public sealed record Passage(string Source, string Text);
 public static class DocumentPassages
 {
     const int MaxSections = 300;
+    const int MaxScannedPages = 24;
     const int MaxChunks = 600;
     const int ChunkSize = 1100;
 
-    public static List<Passage> Read(FileInfo file, CancellationToken token)
+    public static async Task<List<Passage>> ReadAsync(FileInfo file, CancellationToken token,
+        Func<FileInfo, int, CancellationToken, Task<string>>? readScannedPage = null)
     {
         if (file.Length > 12 * 1024 * 1024)
             throw new StudyInputException("AI supports files up to 12 MiB.");
@@ -28,10 +30,29 @@ public static class DocumentPassages
                 using (var pdf = PdfDocument.Open(stream))
                 {
                     if (pdf.NumberOfPages > MaxSections) throw TooLong();
+                    int scannedPages = 0;
+                    using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+                    deadline.CancelAfter(TimeSpan.FromSeconds(90));
                     for (int i = 1; i <= pdf.NumberOfPages; i++)
                     {
                         token.ThrowIfCancellationRequested();
-                        Add($"Page {i}", ContentOrderTextExtractor.GetText(pdf.GetPage(i)));
+                        var page = pdf.GetPage(i);
+                        var text = ContentOrderTextExtractor.GetText(page);
+                        if (readScannedPage != null && !text.Any(char.IsLetter) && page.NumberOfImages > 0)
+                        {
+                            if (++scannedPages > MaxScannedPages)
+                                throw new StudyInputException("OCR supports up to 24 scanned pages per file. Try a shorter extract.");
+                            try
+                            {
+                                var recognized = await readScannedPage(file, i, deadline.Token);
+                                if (recognized.Any(char.IsLetterOrDigit)) text = recognized;
+                            }
+                            catch (OperationCanceledException) when (!token.IsCancellationRequested)
+                            {
+                                throw new StudyInputException("OCR ran out of time. Try a shorter PDF.");
+                            }
+                        }
+                        Add($"Page {i}", text);
                     }
                 }
                 break;
@@ -59,15 +80,18 @@ public static class DocumentPassages
                 }
                 break;
             default:
-                throw new StudyInputException("AI can read text PDFs, DOCX and PPTX. Convert this file to one of those formats first.");
+                throw new StudyInputException("AI supports PDF, DOCX and PPTX. Convert this file to one of those formats first.");
         }
         if (chunks.Count == 0)
-            throw new StudyInputException("No readable text found. For a scanned document, apply OCR first.");
+            throw new StudyInputException(file.Extension.Equals(".pdf", StringComparison.OrdinalIgnoreCase)
+                ? "No readable text found. Try a clearer scan or a PDF with selectable text."
+                : "No readable text found in this Office file. Export image-only pages to PDF to use OCR.");
         return chunks;
 
         void Add(string source, string text)
         {
             text = Regex.Replace(text, @"\s+", " ").Trim();
+            if (!text.Any(char.IsLetterOrDigit)) return;
             int part = 0;
             for (int start = 0; start < text.Length; start += ChunkSize - 120)
             {

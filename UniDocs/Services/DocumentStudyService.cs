@@ -7,7 +7,7 @@ namespace UniDocs.Services;
 public sealed record StudyAnswer(string Summary, IReadOnlyList<Passage> Sources);
 
 public sealed class DocumentStudyService(IWebHostEnvironment environment, IConfiguration config,
-    IHttpClientFactory clients, ILogger<DocumentStudyService> logger) : IDisposable
+    IHttpClientFactory clients, ILogger<DocumentStudyService> logger, PdfImageTools imageTools) : IDisposable
 {
     private readonly MemoryCache cache = new(new MemoryCacheOptions { SizeLimit = 12_000_000 });
     private readonly SemaphoreSlim slots = new(3);
@@ -15,18 +15,10 @@ public sealed class DocumentStudyService(IWebHostEnvironment environment, IConfi
 
     public async Task<StudyAnswer?> Answer(int id, string storedPath, string question, CancellationToken token)
     {
-        const string prefix = "/uploads/";
-        if (!storedPath.StartsWith(prefix, StringComparison.Ordinal))
-            throw new StudyInputException("This file is unavailable.");
-        var name = storedPath[prefix.Length..];
-        if (string.IsNullOrWhiteSpace(name) || name is "." or ".." || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
-            || name.Contains('/') || name.Contains('\\') || name.Contains(':'))
-            throw new StudyInputException("This file is unavailable.");
-        var file = new FileInfo(Path.Combine(environment.WebRootPath, "uploads", name));
-        if (!file.Exists || file.Attributes.HasFlag(FileAttributes.ReparsePoint))
-            throw new StudyInputException("This file is unavailable.");
+        var file = DocumentUploadFile.Find(environment.WebRootPath, storedPath)
+            ?? throw new StudyInputException("This file is unavailable.");
 
-        var version = (id, name, file.Length, file.LastWriteTimeUtc.Ticks);
+        var version = (id, file.Name, file.Length, file.LastWriteTimeUtc.Ticks);
         var summaryKey = (version, "summary");
         if (question.Length == 0 && cache.TryGetValue(summaryKey, out StudyAnswer? cached)) return cached;
         if (!slots.Wait(0)) return null;
@@ -38,8 +30,8 @@ public sealed class DocumentStudyService(IWebHostEnvironment environment, IConfi
                 if (question.Length == 0 && cache.TryGetValue(summaryKey, out cached)) return cached;
                 if (!cache.TryGetValue(version, out List<Passage>? chunks) || chunks == null)
                 {
-                    try { chunks = DocumentPassages.Read(file, token); }
-                    catch (Exception ex) when (ex is not (OperationCanceledException or StudyInputException or OutOfMemoryException))
+                    try { chunks = await DocumentPassages.ReadAsync(file, token, imageTools.ReadPage); }
+                    catch (Exception ex) when (ex is not (OperationCanceledException or StudyInputException or PdfToolException or OutOfMemoryException))
                     {
                         logger.LogWarning("Could not read document {Id} ({ErrorType})", id, ex.GetType().Name);
                         throw new StudyInputException("This file could not be read. Try a readable, unencrypted copy.");

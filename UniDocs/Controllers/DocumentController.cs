@@ -353,6 +353,12 @@ namespace UniDocs.Controllers
                     : Json(answer);
             }
             catch (StudyInputException ex) { return UnprocessableEntity(new { summary = ex.Message }); }
+            catch (PdfToolException ex)
+            {
+                HttpContext.RequestServices.GetRequiredService<ILogger<DocumentController>>()
+                    .LogWarning("OCR unavailable for document {Id}: {Reason}", id, ex.Message);
+                return StatusCode(503, new { summary = ex.Message });
+            }
             catch (Exception ex) when (!token.IsCancellationRequested &&
                 ex is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException or InvalidOperationException)
             {
