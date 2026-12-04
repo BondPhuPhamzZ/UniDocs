@@ -61,22 +61,27 @@ namespace UniDocs.Pages.Admin
         // Dismiss
         public async Task<IActionResult> OnPostDismissReportAsync(int id)
         {
-            var report = await _context.Reports.Include(r => r.Document).FirstOrDefaultAsync(r => r.Id == id);
+            var report = await _context.Reports.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id);
             if (report == null)
                 return NotFound();
 
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            var document = await _context.Documents
+                .FromSqlInterpolated($"SELECT * FROM dbo.Documents WITH (UPDLOCK) WHERE Id = {report.DocumentId}")
+                .SingleOrDefaultAsync();
             var pendingReports = await _context.Reports.Where(r => r.DocumentId == report.DocumentId && r.Status == Models.Enums.ReportStatusEnum.Pending).ToListAsync();
             foreach (var r in pendingReports)
             {
                 r.Status = Models.Enums.ReportStatusEnum.Finished;
             }
 
-            if (report.Document != null && report.Document.Status == Models.Enums.DocumentStatusEnum.Pending)
+            if (document?.Status == Models.Enums.DocumentStatusEnum.Pending)
             {
-                report.Document.Status = Models.Enums.DocumentStatusEnum.Approved;
+                document.Status = Models.Enums.DocumentStatusEnum.Approved;
             }
 
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
 
             TempData["SuccessMessage"] = "Report dismissed and document restored successfully!";
             return RedirectToPage("./Dashboard");

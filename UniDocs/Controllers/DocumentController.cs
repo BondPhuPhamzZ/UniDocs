@@ -41,7 +41,7 @@ namespace UniDocs.Controllers
             // Serialize saves from the same account, including requests from different tabs.
             bool accountExists = await _context.Users
                 .FromSqlInterpolated($"SELECT * FROM [Users] WITH (UPDLOCK) WHERE [Id] = {userId}")
-                .AnyAsync();
+                .AnyAsync(u => u.IsActive);
             if (!accountExists) return Unauthorized();
             var existing = await _context.SavedDocuments
                 .Where(s => s.UserId == userId && s.DocumentId == documentId).ToListAsync();
@@ -49,7 +49,8 @@ namespace UniDocs.Controllers
             if (shouldSave && existing.Count == 0)
             {
                 if (!await _context.Documents.AnyAsync(d => d.Id == documentId &&
-                    (d.Status == Models.Enums.DocumentStatusEnum.Approved || d.UserId == userId || User.IsInRole("Admin"))))
+                    (d.Status == DocumentStatusEnum.Approved || d.Status == DocumentStatusEnum.Pending &&
+                        (d.UserId == userId || User.IsInRole("Admin")))))
                     return NotFound();
                 var newSave = new SavedDocument()
                 {
@@ -292,52 +293,57 @@ namespace UniDocs.Controllers
             return View(document);
         }
 
-        // Report
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Report(ViewModels.ReportViewModel model)
+        public async Task<IActionResult> Report(ViewModels.ReportViewModel model, CancellationToken token)
         {
+            bool json = Request.Headers.Accept.Any(value => value == "application/json");
             if (!ModelState.IsValid)
-            {
-                TempData["ErrorMessage"] = "Reason is required!";
-                return RedirectToAction("Detail", new { id = model.DocumentId });
-            }
+                return ReportError(400, "Please select a valid reason.");
 
             if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId))
-                return RedirectToAction("Login", "Account");
+                return Unauthorized();
 
-            var existed = await _context.Reports
-                .AnyAsync(r => r.DocumentId == model.DocumentId && r.ReporterId == userId);
-            if (existed)
-            {
-                TempData["ErrorMessage"] = "You have already reported this document!";
-                return RedirectToAction("Detail", new { id = model.DocumentId });
-            }
+            await using var transaction = await _context.Database.BeginTransactionAsync(token);
+            // Keep duplicate checks and the moderation threshold consistent across simultaneous reports.
+            var document = await _context.Documents
+                .FromSqlInterpolated($"SELECT * FROM dbo.Documents WITH (UPDLOCK) WHERE Id = {model.DocumentId}")
+                .SingleOrDefaultAsync(token);
+            if (document == null || !CanRead(document.Status, document.UserId))
+                return NotFound(new { message = "Document unavailable." });
 
-            var report = new Report
+            var reports = _context.Reports.Where(r => r.DocumentId == model.DocumentId);
+            if (await reports.AnyAsync(r => r.ReporterId == userId, token))
+                return ReportError(409, "You have already reported this document.");
+
+            _context.Reports.Add(new Report
             {
                 DocumentId = model.DocumentId,
                 ReporterId = userId,
-                Reason = model.Reason,
+                Reason = model.Reason.Trim(),
                 ReportDate = DateTime.Now,
-                Status = Models.Enums.ReportStatusEnum.Pending
-            };
-            _context.Reports.Add(report);
+                Status = ReportStatusEnum.Pending
+            });
+            if (document.Status == DocumentStatusEnum.Approved &&
+                await reports.CountAsync(r => r.Status == ReportStatusEnum.Pending, token) >= 2)
+                document.Status = DocumentStatusEnum.Pending;
 
-            var reportCount = await _context.Reports.CountAsync(r => r.DocumentId == model.DocumentId && r.Status == Models.Enums.ReportStatusEnum.Pending) + 1;
-            if (reportCount >= 3)
+            await _context.SaveChangesAsync(token);
+            await transaction.CommitAsync(token);
+            const string message = "Report submitted. An administrator will review it.";
+            var stillVisible = CanRead(document.Status, document.UserId);
+            if (stillVisible && json) return Json(new { message });
+            TempData["SuccessMessage"] = message;
+            if (json) return Json(new { message, redirectUrl = Url.Action("Detail", "Course", new { id = document.CourseId }) });
+            return stillVisible ? RedirectToAction(nameof(Detail), new { id = model.DocumentId })
+                : RedirectToAction("Detail", "Course", new { id = document.CourseId });
+
+            IActionResult ReportError(int status, string message)
             {
-                var docToHide = await _context.Documents.FindAsync(model.DocumentId);
-                if (docToHide != null && docToHide.Status == Models.Enums.DocumentStatusEnum.Approved)
-                {
-                    docToHide.Status = Models.Enums.DocumentStatusEnum.Pending;
-                }
+                if (json) return StatusCode(status, new { message });
+                TempData["ErrorMessage"] = message;
+                return RedirectToAction(nameof(Detail), new { id = model.DocumentId });
             }
-
-            await _context.SaveChangesAsync();
-
-            TempData["SuccessMessage"] = "Report submitted successfully! Admin will review it soon.";
-            return RedirectToAction("Detail", new { id = model.DocumentId });
         }
 
         [AllowAnonymous]

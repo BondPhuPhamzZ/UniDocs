@@ -47,6 +47,33 @@ document.querySelector('#downloadForm')?.addEventListener('submit', async event 
     }
 });
 
+document.querySelector('#reportDocumentForm')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = form.querySelector('button');
+    const status = document.querySelector('#reportStatus');
+    if (button.disabled) return;
+    button.disabled = true;
+    let submitted = false;
+    try {
+        const response = await fetch(form.action, {
+            method: 'POST', headers: { Accept: 'application/json' }, body: new FormData(form)
+        });
+        if (response.redirected) {
+            window.location.assign(response.url);
+            return;
+        }
+        const data = await response.json();
+        status.textContent = data.message;
+        submitted = response.ok || response.status === 409;
+        if (data.redirectUrl) window.location.assign(data.redirectUrl);
+    } catch {
+        status.textContent = 'Could not submit your report. Please try again.';
+    } finally {
+        button.disabled = submitted;
+    }
+});
+
 document.querySelector('#favoriteForm').addEventListener('submit', async event => {
     event.preventDefault();
     const form = event.currentTarget;
