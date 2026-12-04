@@ -17,12 +17,15 @@ namespace UniDocs.Controllers
         private readonly AppDbContext _context;
         private readonly DocumentUploadFile _files;
         private readonly DocumentStudyService _study;
+        private readonly DocumentSourceImages _sourceImages;
 
-        public DocumentController(AppDbContext context, DocumentUploadFile files, DocumentStudyService study)
+        public DocumentController(AppDbContext context, DocumentUploadFile files, DocumentStudyService study,
+            DocumentSourceImages sourceImages)
         {
             _context = context;
             _files = files;
             _study = study;
+            _sourceImages = sourceImages;
         }
 
         // Save document
@@ -367,6 +370,23 @@ namespace UniDocs.Controllers
 
         [AllowAnonymous]
         [HttpGet]
+        [EnableRateLimiting("study-source-image")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        [SkipStatusCodePages]
+        public async Task<IActionResult> StudySourceImage(int id, string? ticket, CancellationToken token)
+        {
+            var doc = await _context.Documents.Where(d => d.Id == id)
+                .Select(d => new { d.Status, d.UserId, d.FilePath }).SingleOrDefaultAsync(token);
+            if (doc == null || !CanRead(doc.Status, doc.UserId)) return NotFound();
+
+            var image = await _sourceImages.Get(id, doc.FilePath, ticket, token);
+            if (image is null) return NotFound();
+            Response.Headers.XContentTypeOptions = "nosniff";
+            return File(image, "image/jpeg");
+        }
+
+        [AllowAnonymous]
+        [HttpGet]
         [EnableRateLimiting("study")]
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public Task<IActionResult> AiSummary(int id, CancellationToken token) => Study(id, "", token);
@@ -392,7 +412,22 @@ namespace UniDocs.Controllers
                 var answer = await _study.Answer(id, doc.FilePath, question, token);
                 if (answer == null)
                     return StatusCode(429, new { summary = "The reader is busy. Please try again shortly." });
-                return answer.ErrorStatus is int status ? StatusCode(status, answer) : Json(answer);
+                var response = new
+                {
+                    answer.Summary,
+                    Sources = answer.Sources.Select(passage =>
+                    {
+                        var ticket = _sourceImages.CreateTicket(id, answer.SourceVersion, passage);
+                        return new
+                        {
+                            passage.Source,
+                            passage.Text,
+                            passage.NeedsVerification,
+                            PreviewUrl = ticket is null ? null : Url.Action(nameof(StudySourceImage), new { id, ticket })
+                        };
+                    }).ToList()
+                };
+                return answer.ErrorStatus is int status ? StatusCode(status, response) : Json(response);
             }
             catch (StudyInputException ex) { return UnprocessableEntity(new { summary = ex.Message }); }
             catch (PdfToolException ex)

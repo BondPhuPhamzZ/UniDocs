@@ -35,6 +35,7 @@ namespace UniDocs
             builder.Services.AddSingleton<Services.DocumentUploadFile>();
             builder.Services.AddSingleton<Services.PdfImageTools>();
             builder.Services.AddSingleton<Services.DocumentCoverService>();
+            builder.Services.AddSingleton<Services.DocumentSourceImages>();
             builder.Services.AddSingleton<Services.DocumentStudyService>();
             builder.Services.AddHttpClient("Gemini", client =>
             {
@@ -49,6 +50,11 @@ namespace UniDocs
                 {
                     limit.Window = TimeSpan.FromMinutes(1);
                     limit.PermitLimit = 60;
+                });
+                options.AddFixedWindowLimiter("study-source-image", limit =>
+                {
+                    limit.Window = TimeSpan.FromMinutes(1);
+                    limit.PermitLimit = 120;
                 });
             });
 

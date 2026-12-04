@@ -18,14 +18,16 @@ internal static partial class DocumentRetrieval
         "o", "toi", "trong", "va", "vay", "voi"
     };
 
-    public static IReadOnlyList<Passage> Select(IReadOnlyList<Passage> passages, string question)
+    public static IReadOnlyList<Passage> Select(IReadOnlyList<Passage> passages, string question, string? englishTerms = null)
     {
         if (string.IsNullOrWhiteSpace(question))
-            return Spread(passages.DistinctBy(p => p.Text).ToList(), SummaryLimit);
+        {
+            var samples = passages.Where(p => !p.NeedsVerification).DistinctBy(p => p.Text).ToList();
+            return Spread(samples.Count != 0 ? samples : passages.DistinctBy(p => p.Text).ToList(), SummaryLimit);
+        }
 
         var foldedQuestion = Fold(question);
-        var pageNumbers = PageReference().Matches(foldedQuestion)
-            .Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)).ToHashSet();
+        var pageNumbers = RequestedPages(question);
         var scoped = pageNumbers.Count == 0 ? passages :
             passages.Where(p => p.Page is int page && pageNumbers.Contains(page)).ToList();
         if (scoped.Count == 0) return [];
@@ -33,7 +35,8 @@ internal static partial class DocumentRetrieval
         var rankingQuestion = PageReference().Replace(foldedQuestion, " ");
         if (pageNumbers.Count != 0)
             rankingQuestion = PageInstruction().Replace(rankingQuestion.Trim(), " ");
-        var queryTerms = Tokenize(rankingQuestion).Where(term => !StopWords.Contains(term))
+        var translated = englishTerms is null ? "" : PageReference().Replace(Fold(englishTerms), " ");
+        var queryTerms = Tokenize(rankingQuestion + " " + translated).Where(term => !StopWords.Contains(term))
             .Distinct(StringComparer.Ordinal).ToList();
         if (queryTerms.Count == 0)
             return pageNumbers.Count == 0 ? [] : Spread(scoped.ToList(), QuestionLimit);
@@ -42,8 +45,19 @@ internal static partial class DocumentRetrieval
         {
             var folded = Fold(passage.Text);
             var tokens = Tokenize(folded);
+            var counts = tokens.GroupBy(term => term).ToDictionary(group => group.Key, group => group.Count());
+            // English search terms can match the words in an identifier such as WillAttend.
+            if (englishTerms is not null)
+            {
+                foreach (Match identifier in Words().Matches(passage.Text))
+                {
+                    var parts = IdentifierBoundary().Split(identifier.Value);
+                    if (parts.Length < 2) continue;
+                    foreach (var part in parts) counts.TryAdd(Fold(part), 1);
+                }
+            }
             return (Passage: passage, Folded: folded, Length: tokens.Count,
-                Counts: tokens.GroupBy(token => token).ToDictionary(group => group.Key, group => group.Count()));
+                Counts: counts);
         }).ToList();
         var documentFrequency = queryTerms.ToDictionary(term => term,
             term => candidates.Count(candidate => candidate.Counts.ContainsKey(term)));
@@ -64,13 +78,17 @@ internal static partial class DocumentRetrieval
                 }
                 if (score > 0 && foldedPhrase.Length > 0 && candidate.Folded.Contains(foldedPhrase, StringComparison.Ordinal))
                     score *= candidate.Passage.Text.Normalize().ToLowerInvariant().Contains(exactQuery, StringComparison.Ordinal) ? 2 : 1.5;
-                return (candidate.Passage, candidate.Folded, Score: score);
+                return (candidate.Passage, candidate.Folded, Score: score * (candidate.Passage.NeedsVerification ? 0.72 : 1));
             })
             .Where(candidate => candidate.Score > 0)
             .OrderByDescending(candidate => candidate.Score)
             .DistinctBy(candidate => (candidate.Passage.Page, candidate.Folded))
             .Take(QuestionLimit).Select(candidate => candidate.Passage).ToList();
     }
+
+    internal static HashSet<int> RequestedPages(string question) =>
+        PageReference().Matches(Fold(question)).Select(match =>
+            int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)).ToHashSet();
 
     private static IReadOnlyList<Passage> Spread(IReadOnlyList<Passage> passages, int limit) =>
         passages.Count <= limit ? passages :
@@ -98,4 +116,7 @@ internal static partial class DocumentRetrieval
 
     [GeneratedRegex(@"^(?:tom tat|giai thich|noi dung|summarize|summary of|explain)\b", RegexOptions.CultureInvariant)]
     private static partial Regex PageInstruction();
+
+    [GeneratedRegex(@"(?<=[\p{Ll}\p{Nd}])(?=\p{Lu})", RegexOptions.CultureInvariant)]
+    private static partial Regex IdentifierBoundary();
 }

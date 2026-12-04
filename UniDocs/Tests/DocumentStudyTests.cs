@@ -67,6 +67,25 @@ public sealed class DocumentStudyTests
     }
 
     [Fact]
+    public async Task ExplicitPageReadsOnlyThatPage()
+    {
+        var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhVAAAAAElFTkSuQmCC");
+        var builder = new PdfDocumentBuilder();
+        for (int i = 0; i < 3; i++)
+            builder.AddPage(200, 200).AddPng(png, new PdfRectangle(10, 10, 190, 190));
+        var path = Path.Combine(root, "three-pages.pdf");
+        File.WriteAllBytes(path, builder.Build());
+
+        var chunks = await DocumentPassages.ReadStructuredAsync(new FileInfo(path), default, (_, page, _) =>
+        {
+            Assert.Equal(2, page.Number);
+            return Task.FromResult<IReadOnlyList<PdfOcrBlock>>([new("Correct page")]);
+        }, requestedPage: 2);
+        Assert.Equal(2, Assert.Single(chunks).Page);
+        Assert.Empty(await DocumentPassages.ReadStructuredAsync(new FileInfo(path), default, null, requestedPage: 4));
+    }
+
+    [Fact]
     public async Task MixedPageWithNativeHeadingExtractsTheScannedBody()
     {
         var builder = new PdfDocumentBuilder();
@@ -189,6 +208,36 @@ public sealed class DocumentStudyTests
         Assert.Equal(2, provider.Requests.Count);
     }
 
+    [Fact]
+    public async Task VietnameseQuestionCanRetrieveEnglishEvidenceWithOneTranslationRequest()
+    {
+        var provider = new RecordingProvider(attempt => attempt == 1
+            ? RecordingProvider.AnswerResponse("chlorophyll light")
+            : RecordingProvider.AnswerResponse());
+        using var reader = ReaderWithQuestionFixture(provider);
+
+        var result = await reader.Answer(1, "/uploads/lesson.docx", "Chất diệp lục hấp thụ gì?", default);
+
+        Assert.Equal("Test answer", result!.Summary);
+        Assert.Contains("chlorophyll captures light", Assert.Single(result.Sources).Text);
+        Assert.Equal(2, provider.Requests.Count);
+        Assert.DoesNotContain("chlorophyll captures light", provider.Requests[0]);
+        Assert.Contains("chlorophyll captures light", provider.Requests[1]);
+    }
+
+    [Fact]
+    public async Task TranslationFailureFallsBackToNormalNoEvidenceResponse()
+    {
+        var provider = new RecordingProvider(_ => new HttpResponseMessage(HttpStatusCode.TooManyRequests));
+        using var reader = ReaderWithQuestionFixture(provider);
+
+        var result = await reader.Answer(1, "/uploads/lesson.docx", "Tài liệu nói gì về ngân hàng?", default);
+
+        Assert.Contains("No matching passage", result!.Summary);
+        Assert.Empty(result.Sources);
+        Assert.Single(provider.Requests);
+    }
+
     [Theory]
     [InlineData(503, 503, 2, "temporarily unavailable")]
     [InlineData(429, 429, 1, "request limit")]
@@ -230,9 +279,9 @@ public sealed class DocumentStudyTests
             return respond?.Invoke(Requests.Count) ?? AnswerResponse();
         }
 
-        public static HttpResponseMessage AnswerResponse() =>
+        public static HttpResponseMessage AnswerResponse(string answer = "Test answer") =>
             new(HttpStatusCode.OK) { Content = JsonContent.Create(new {
-                candidates = new[] { new { content = new { parts = new[] { new { text = "Test answer" } } } } }
+                candidates = new[] { new { content = new { parts = new[] { new { text = answer } } } } }
             }) };
     }
 }
