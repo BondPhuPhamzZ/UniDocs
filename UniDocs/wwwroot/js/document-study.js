@@ -64,6 +64,72 @@ function renderStudyAnswer(result, answer) {
     result.replaceChildren(fragment);
 }
 
+function renderStudySource(passage) {
+    const item = document.createElement('li');
+    const label = document.createElement('strong');
+    label.textContent = passage.source;
+    item.append(label);
+
+    if (passage.needsVerification) {
+        const notice = document.createElement('span');
+        notice.className = 'd-block text-muted small';
+        notice.textContent = 'OCR may be inaccurate. Check the original.';
+        item.append(notice);
+    }
+
+    const excerpt = document.createElement('p');
+    excerpt.className = 'study-source-excerpt mb-1';
+    if (passage.text.length > 420) {
+        excerpt.textContent = passage.text.slice(0, 420).trimEnd() + '…';
+        const full = document.createElement('details');
+        const title = document.createElement('summary');
+        title.textContent = 'Show full excerpt';
+        const text = document.createElement('p');
+        text.className = 'study-source-excerpt mb-0';
+        text.textContent = passage.text;
+        full.append(title, text);
+        item.append(excerpt, full);
+        full.addEventListener('toggle', () => { excerpt.hidden = full.open; });
+    } else {
+        excerpt.textContent = passage.text;
+        item.append(excerpt);
+    }
+
+    if (passage.previewUrl) {
+        const preview = document.createElement('details');
+        const title = document.createElement('summary');
+        title.textContent = 'View source image';
+        const status = document.createElement('span');
+        status.setAttribute('role', 'status');
+        status.className = 'small text-muted';
+        const image = document.createElement('img');
+        image.alt = 'Original PDF excerpt · ' + passage.source;
+        image.className = 'study-source-image';
+        image.hidden = true;
+        const openImage = document.createElement('a');
+        openImage.href = passage.previewUrl;
+        openImage.target = '_blank';
+        openImage.rel = 'noopener';
+        openImage.title = 'Open source image at full size';
+        openImage.append(image);
+        image.addEventListener('load', () => { status.textContent = ''; image.hidden = false; });
+        image.addEventListener('error', () => {
+            image.removeAttribute('src');
+            image.hidden = true;
+            status.textContent = 'Image unavailable. Close and reopen to retry.';
+        });
+        preview.append(title, status, openImage);
+        preview.addEventListener('toggle', () => {
+            if (!preview.open || image.hasAttribute('src')) return;
+            status.textContent = 'Loading source image…';
+            image.src = passage.previewUrl;
+        });
+        item.append(preview);
+    }
+
+    return item;
+}
+
 document.querySelector('#studyForm')?.addEventListener('submit', async event => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -87,15 +153,7 @@ document.querySelector('#studyForm')?.addEventListener('submit', async event => 
         if (response.ok) renderStudyAnswer(result, answer);
         else result.textContent = answer;
 
-        for (const passage of data?.sources ?? []) {
-            const item = document.createElement('li');
-            const label = document.createElement('strong');
-            label.textContent = passage.source;
-            const excerpt = document.createElement('p');
-            excerpt.textContent = passage.text;
-            item.append(label, excerpt);
-            list.append(item);
-        }
+        for (const passage of data?.sources ?? []) list.append(renderStudySource(passage));
         const sourceCount = list.children.length;
         sourceLabel.textContent = `Source passages (${sourceCount})`;
         sources.hidden = sourceCount === 0;
