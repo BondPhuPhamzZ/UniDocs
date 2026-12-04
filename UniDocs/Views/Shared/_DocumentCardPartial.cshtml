@@ -43,7 +43,7 @@
             <div class="mt-auto d-flex justify-content-between align-items-center">
                 <span class="badge border text-primary">@(string.IsNullOrEmpty(extension) ? "Document" : extension)</span>
                 <span class="text-muted small fw-medium d-flex align-items-center gap-1" style="font-size: 0.85rem;">
-                    <i class="bi bi-download"></i> @Model.DownloadCount
+                    <i class="bi bi-download"></i> <span data-download-count="@Model.Id">@Model.DownloadCount</span>
                 </span>
             </div>
 
