@@ -412,6 +412,8 @@ namespace UniDocs.Controllers
                 var answer = await _study.Answer(id, doc.FilePath, question, token);
                 if (answer == null)
                     return StatusCode(429, new { summary = "The reader is busy. Please try again shortly." });
+                if (answer.RetryAfterSeconds is int retryAfter)
+                    Response.Headers.RetryAfter = retryAfter.ToString(CultureInfo.InvariantCulture);
                 var response = new
                 {
                     answer.Summary,
