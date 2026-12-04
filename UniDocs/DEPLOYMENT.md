@@ -64,6 +64,19 @@ hỏi, còn nguồn trả lời vẫn lấy từ tài liệu và phạm vi trang
 Mỗi câu hỏi gửi tối đa 5 đoạn với nhãn nguồn cho Gemini, còn tóm tắt dùng
 tối đa 8 đoạn mẫu và báo khi chỉ dựa trên mẫu. DOCX và PPTX vẫn đọc phần chữ.
 
+Với yêu cầu như `Tóm tắt trang 10 của tài liệu`, UniDocs lấy mẫu từ trang
+đã chỉ định. Phần diễn giải dùng ngôn ngữ của câu hỏi, hoặc ngôn ngữ
+chính của tài liệu khi ô câu hỏi trống. Tên riêng, mã và nhãn nguồn giữ nguyên.
+Câu hỏi và trích đoạn được gửi dưới dạng dữ liệu tách khỏi chỉ dẫn hệ thống.
+UniDocs loại các chỉ dẫn điều khiển rõ ràng và chỉ chấp nhận đầu ra văn bản.
+
+Hỏi đáp và dịch từ khóa dùng chung circuit breaker trong tiến trình.
+Nếu Gemini trả `429`, UniDocs chờ theo `Retry-After` hoặc 60 giây nếu
+thiếu thời gian chờ hợp lệ. Sau ba lỗi tạm thời liên tiếp, thời gian
+nghỉ mặc định là 30 giây. Hết thời gian này, chỉ một yêu cầu được thử
+lại trước khi mở luồng bình thường. Bản tóm tắt đã lưu đệm tiếp tục
+được phục vụ. Trên nhiều máy chủ, mỗi tiến trình có trạng thái riêng.
+
 Trên staging, giữ một bộ 40–50 câu hỏi đã gắn trang hoặc đoạn bằng chứng.
 Bao gồm PDF scan, trang trộn, truy vấn không dấu, tên hàm, câu hỏi chéo ngôn
 ngữ và câu hỏi không có đáp án. Đo tỷ lệ tìm đúng nguồn trong 5 đoạn đầu,
