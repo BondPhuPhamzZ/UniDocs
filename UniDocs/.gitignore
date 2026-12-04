@@ -2,6 +2,7 @@
 .env.*
 secrets.json
 appsettings.Local.json
+/App_Data/
 *.pfx
 *.p12
 *.pem

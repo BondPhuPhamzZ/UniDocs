@@ -11,12 +11,14 @@ namespace UniDocs.Pages.Admin
     public class DashboardModel : PageModel
     {
         private readonly AppDbContext _context;
-        private readonly IWebHostEnvironment _env;
+        private readonly UniDocs.Services.DocumentUploadFile _files;
+        private readonly ILogger<DashboardModel> _logger;
 
-        public DashboardModel(AppDbContext context, IWebHostEnvironment env)
+        public DashboardModel(AppDbContext context, UniDocs.Services.DocumentUploadFile files, ILogger<DashboardModel> logger)
         {
             _context = context;
-            _env = env;
+            _files = files;
+            _logger = logger;
         }
 
         public IList<Report> Reports { get; set; } = new List<Report>();
@@ -37,13 +39,6 @@ namespace UniDocs.Pages.Admin
             if (document == null)
                 return NotFound();
 
-            if (document.FilePath != null && document.FilePath.StartsWith("/uploads/"))
-            {
-                string physicalPath = Path.Combine(_env.WebRootPath, document.FilePath.TrimStart('/'));
-                if (System.IO.File.Exists(physicalPath))
-                    System.IO.File.Delete(physicalPath);
-            }
-
             document.Status = Models.Enums.DocumentStatusEnum.Deleted;
             
             var pendingReports = await _context.Reports.Where(r => r.DocumentId == id && r.Status == Models.Enums.ReportStatusEnum.Pending).ToListAsync();
@@ -54,7 +49,12 @@ namespace UniDocs.Pages.Admin
 
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = "Violating document deleted successfully!";
+            try { _files.Delete(document.FilePath); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _logger.LogWarning(ex, "Could not remove stored file for deleted document {DocumentId}", id);
+            }
+            TempData["SuccessMessage"] = "Document removed.";
             return RedirectToPage("./Dashboard");
         }
 

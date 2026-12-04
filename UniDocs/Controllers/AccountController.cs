@@ -14,13 +14,16 @@ namespace UniDocs.Controllers
     {
         private readonly AppDbContext _context;
         private readonly Services.SecurityService _securityService;
-        private readonly IWebHostEnvironment _env;
+        private readonly Services.DocumentUploadFile _files;
+        private readonly ILogger<AccountController> _logger;
 
-        public AccountController(AppDbContext context, Services.SecurityService securityService, IWebHostEnvironment env)
+        public AccountController(AppDbContext context, Services.SecurityService securityService,
+            Services.DocumentUploadFile files, ILogger<AccountController> logger)
         {
             _context = context;
             _securityService = securityService;
-            _env = env;
+            _files = files;
+            _logger = logger;
         }
 
         // Login
@@ -160,13 +163,6 @@ namespace UniDocs.Controllers
                 return NotFound("The document does not exist or you do not have permission to delete it!");
             }
 
-            if (document.FilePath != null && document.FilePath.StartsWith("/uploads/"))
-            {
-                string physicalPath = Path.Combine(_env.WebRootPath, document.FilePath.TrimStart('/'));
-                if (System.IO.File.Exists(physicalPath))
-                    System.IO.File.Delete(physicalPath);
-            }
-
             document.Status = Models.Enums.DocumentStatusEnum.Deleted;
 
             var relatedReports = await _context.Reports.Where(r => r.DocumentId == id && r.Status == Models.Enums.ReportStatusEnum.Pending).ToListAsync();
@@ -177,7 +173,12 @@ namespace UniDocs.Controllers
 
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = "Document deleted successfully!";
+            try { _files.Delete(document.FilePath); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _logger.LogWarning(ex, "Could not remove stored file for deleted document {DocumentId}", id);
+            }
+            TempData["SuccessMessage"] = "Document removed.";
             return RedirectToAction("Profile");
         }
 

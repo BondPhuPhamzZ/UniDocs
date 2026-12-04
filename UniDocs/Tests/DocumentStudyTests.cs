@@ -90,7 +90,7 @@ public sealed class DocumentStudyTests
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { WebRootPath = root });
         builder.Configuration["GeminiApiKey"] = Guid.NewGuid().ToString();
         var provider = new RecordingProvider();
-        using var reader = new DocumentStudyService(builder.Environment, builder.Configuration, provider,
+        using var reader = new DocumentStudyService(new DocumentUploadFile(builder.Environment, builder.Configuration), builder.Configuration, provider,
             NullLogger<DocumentStudyService>.Instance, new PdfImageTools(builder.Configuration));
         var result = await reader.Answer(1, "/uploads/lecture.docx", "", default);
         Assert.Contains("Raremarker123", provider.Requests.Single());
@@ -165,7 +165,7 @@ public sealed class DocumentStudyTests
         Office("lesson.docx", ("word/document.xml", "<p><t>chlorophyll captures light</t></p>"));
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { WebRootPath = root });
         builder.Configuration["GeminiApiKey"] = Guid.NewGuid().ToString();
-        return new DocumentStudyService(builder.Environment, builder.Configuration, provider,
+        return new DocumentStudyService(new DocumentUploadFile(builder.Environment, builder.Configuration), builder.Configuration, provider,
             NullLogger<DocumentStudyService>.Instance, new PdfImageTools(builder.Configuration));
     }
 

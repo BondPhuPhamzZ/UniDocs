@@ -32,6 +32,7 @@ namespace UniDocs
                 });
 
             builder.Services.AddControllersWithViews();
+            builder.Services.AddSingleton<Services.DocumentUploadFile>();
             builder.Services.AddSingleton<Services.PdfImageTools>();
             builder.Services.AddSingleton<Services.DocumentCoverService>();
             builder.Services.AddSingleton<Services.DocumentStudyService>();
@@ -85,7 +86,19 @@ namespace UniDocs
             app.UseStatusCodePagesWithReExecute("/Home/Error", "?statusCode={0}");
 
 
-            app.UseStaticFiles(); 
+            app.Use(async (context, next) =>
+            {
+                // Legacy uploads are available only through the authorization checks in MVC.
+                var path = Uri.UnescapeDataString(context.Request.Path.Value ?? "").Replace('\\', '/');
+                var firstSegment = path.Split('/', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+                if (string.Equals(firstSegment?.TrimEnd('.', ' '), "uploads", StringComparison.OrdinalIgnoreCase))
+                {
+                    context.Response.StatusCode = StatusCodes.Status404NotFound;
+                    return;
+                }
+                await next(context);
+            });
+            app.UseStaticFiles();
 
 
             app.UseRouting();

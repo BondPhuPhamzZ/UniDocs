@@ -2,7 +2,7 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace UniDocs.Services;
 
-public sealed class DocumentCoverService(IWebHostEnvironment environment, PdfImageTools imageTools,
+public sealed class DocumentCoverService(DocumentUploadFile files, PdfImageTools imageTools,
     ILogger<DocumentCoverService> logger) : IDisposable
 {
     private readonly MemoryCache cache = new(new MemoryCacheOptions { SizeLimit = 20 * 1024 * 1024 });
@@ -12,7 +12,7 @@ public sealed class DocumentCoverService(IWebHostEnvironment environment, PdfIma
 
     public async Task<byte[]?> Get(int id, string storedPath, CancellationToken token)
     {
-        var file = DocumentUploadFile.Find(environment.WebRootPath, storedPath);
+        var file = files.Find(storedPath);
         if (file is null || !file.Extension.Equals(".pdf", StringComparison.OrdinalIgnoreCase)
             || file.Length > 50 * 1024 * 1024) return null;
 

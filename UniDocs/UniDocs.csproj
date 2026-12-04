@@ -26,7 +26,7 @@
 
   <ItemGroup>
     <Content Update="appsettings.Local.json" CopyToPublishDirectory="Never" />
-    <Folder Include="wwwroot\uploads\" />
+    <Content Update="App_Data\**;wwwroot\uploads\**" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
 </Project>
