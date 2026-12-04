@@ -1,14 +1,3 @@
-document.querySelector('#previewPdf')?.addEventListener('click', event => {
-    const button = event.currentTarget;
-    const frame = document.createElement('iframe');
-    frame.title = 'PDF preview';
-    frame.width = '100%';
-    frame.height = '900';
-    frame.className = 'border-0 d-block';
-    frame.src = button.dataset.url;
-    button.parentElement.replaceWith(frame);
-});
-
 document.querySelector('#favoriteForm').addEventListener('submit', async event => {
     event.preventDefault();
     const form = event.currentTarget;

@@ -12,7 +12,7 @@ public sealed record StudyAnswer(string Summary, IReadOnlyList<Passage> Sources)
     public int? ErrorStatus { get; init; }
 }
 
-public sealed class DocumentStudyService(IWebHostEnvironment environment, IConfiguration config,
+public sealed class DocumentStudyService(DocumentUploadFile files, IConfiguration config,
     IHttpClientFactory clients, ILogger<DocumentStudyService> logger, PdfImageTools imageTools) : IDisposable
 {
     private readonly MemoryCache cache = new(new MemoryCacheOptions { SizeLimit = 12_000_000 });
@@ -21,7 +21,7 @@ public sealed class DocumentStudyService(IWebHostEnvironment environment, IConfi
 
     public async Task<StudyAnswer?> Answer(int id, string storedPath, string question, CancellationToken token)
     {
-        var file = DocumentUploadFile.Find(environment.WebRootPath, storedPath)
+        var file = files.Find(storedPath)
             ?? throw new StudyInputException("This file is unavailable.");
 
         var version = (id, file.Name, file.Length, file.LastWriteTimeUtc.Ticks);

@@ -1,6 +1,7 @@
 @model UniDocs.Models.Document
 @{
     ViewData["Title"] = Model.Title;
+    var isPdf = Model.FilePath.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase);
 }
 
 <div class="container py-4">
@@ -46,24 +47,15 @@
             <div class="card border-0 shadow-sm overflow-hidden">
                 <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center py-2">
                     <h6 class="mb-0 fw-bold text-light">Content</h6>
-                    <a href="@Model.FilePath" target="_blank" class="btn btn-sm btn-outline-light rounded-pill px-3">
-                        Full screen
-                    </a>
                 </div>
                 <div class="card-body p-0">
-                    @if (Model.Status == UniDocs.Models.Enums.DocumentStatusEnum.Deleted)
+                    @if (isPdf)
                     {
-                        <div class="text-center py-5 text-muted">
-                            <i class="bi bi-file-earmark-x display-4"></i>
-                            <h5 class="mt-3">The document has been removed!</h5>
-                            <p>The physical file of this document has been deleted from the server!</p>
-                        </div>
-                    }
-                    else if (!string.IsNullOrEmpty(Model.FilePath) && Model.FilePath.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
-                    {
-                        <div class="text-center p-4">
-                            <button id="previewPdf" type="button" data-url="@Model.FilePath" class="btn btn-outline-primary">Open PDF preview</button>
-                        </div>
+                        <figure class="text-center p-4 mb-0">
+                            <img src="@Url.Action("Cover", "Document", new { id = Model.Id })" class="img-fluid"
+                                 loading="lazy" alt="Preview of the first page" />
+                            <figcaption class="small text-muted mt-2">First page preview</figcaption>
+                        </figure>
                     }
                     else
                     {

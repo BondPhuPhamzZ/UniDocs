@@ -1,10 +1,10 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Hosting; 
 using Microsoft.AspNetCore.Authorization;
 using UniDocs.Data;
 using UniDocs.Services;
 using Microsoft.AspNetCore.RateLimiting;
 using UniDocs.Models;
+using UniDocs.Models.Enums;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,13 +14,13 @@ namespace UniDocs.Controllers
     public class DocumentController : Controller
     {
         private readonly AppDbContext _context;
-        private readonly IWebHostEnvironment _env; 
+        private readonly DocumentUploadFile _files;
         private readonly DocumentStudyService _study;
 
-        public DocumentController(AppDbContext context, IWebHostEnvironment env, DocumentStudyService study)
+        public DocumentController(AppDbContext context, DocumentUploadFile files, DocumentStudyService study)
         {
             _context = context;
-            _env = env;
+            _files = files;
             _study = study;
         }
 
@@ -77,7 +77,7 @@ namespace UniDocs.Controllers
         public async Task<IActionResult> Download(int id)
         {
             var document = await _context.Documents.FindAsync(id);
-            if (document == null)
+            if (document == null || !CanRead(document.Status, document.UserId))
             {
                 return NotFound("Document does not exists");
             }
@@ -122,9 +122,8 @@ namespace UniDocs.Controllers
                 return RedirectToAction("Detail", new { id = document.Id }); 
             }
 
-            string physicalPath = Path.Combine(_env.WebRootPath, document.FilePath.TrimStart('/'));
-
-            if (!System.IO.File.Exists(physicalPath))
+            var file = _files.Find(document.FilePath);
+            if (file is null)
             {
                 return NotFound("Error: File not found on the server!");
             }
@@ -132,10 +131,8 @@ namespace UniDocs.Controllers
             document.DownloadCount += 1;
             await _context.SaveChangesAsync();
 
-            byte[] fileBytes = await System.IO.File.ReadAllBytesAsync(physicalPath);
-            string downloadName = document.Title + Path.GetExtension(physicalPath);
-
-            return File(fileBytes, "application/octet-stream", downloadName);
+            Response.Headers.XContentTypeOptions = "nosniff";
+            return PhysicalFile(file.FullName, "application/octet-stream", document.Title + file.Extension);
 
         }
 
@@ -186,21 +183,19 @@ namespace UniDocs.Controllers
                 return View(model);
             }
 
-            var fileName = $"{Guid.NewGuid():N}{extension}";
-            var filePath = Path.Combine(_env.WebRootPath, "uploads", fileName);
-
-            var directory = Path.GetDirectoryName(filePath);
-            if (!Directory.Exists(directory))
+            var (storedPath, file) = _files.Allocate(extension);
+            try
             {
-                Directory.CreateDirectory(directory);
+                await using var fileStream = file.Open(FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                await uploadedFile.CopyToAsync(fileStream, HttpContext.RequestAborted);
+            }
+            catch
+            {
+                _files.Delete(storedPath);
+                throw;
             }
 
-            using (var fileStream = new FileStream(filePath, FileMode.Create))
-            {
-                await uploadedFile.CopyToAsync(fileStream);
-            }
-
-            model.FilePath = "/uploads/" + fileName;
+            model.FilePath = storedPath;
             model.Description ??= string.Empty;
             model.AcademicYear ??= string.Empty;
             model.UploadDate = DateTime.Now;
@@ -239,15 +234,9 @@ namespace UniDocs.Controllers
                 return NotFound("This document could not be found!");
             }
 
-            if (document.Status != Models.Enums.DocumentStatusEnum.Approved)
+            if (!CanRead(document.Status, document.UserId))
             {
-                bool isAdmin = User.Identity != null && User.Identity.IsAuthenticated && User.IsInRole("Admin");
-                bool isOwner = User.Identity != null && User.Identity.IsAuthenticated && document.UserId.ToString() == User.FindFirstValue(ClaimTypes.NameIdentifier);
-                
-                if (!isAdmin && !isOwner)
-                {
-                    return NotFound("This document does not exist or has been removed.");
-                }
+                return NotFound("This document does not exist or has been removed.");
             }
 
             var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -327,13 +316,13 @@ namespace UniDocs.Controllers
         [SkipStatusCodePages]
         public async Task<IActionResult> Cover(int id, [FromServices] DocumentCoverService covers, CancellationToken token)
         {
-            var path = await _context.Documents
-                .Where(d => d.Id == id && d.Status == Models.Enums.DocumentStatusEnum.Approved)
-                .Select(d => d.FilePath).SingleOrDefaultAsync(token);
-            if (string.IsNullOrEmpty(path) || !path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+            var doc = await _context.Documents.Where(d => d.Id == id)
+                .Select(d => new { d.Status, d.UserId, d.FilePath }).SingleOrDefaultAsync(token);
+            if (doc == null || !CanRead(doc.Status, doc.UserId) ||
+                !doc.FilePath.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
                 return NotFound();
 
-            var image = await covers.Get(id, path, token);
+            var image = await covers.Get(id, doc.FilePath, token);
             if (image is null) return NotFound();
             Response.Headers.XContentTypeOptions = "nosniff";
             return File(image, "image/jpeg");
@@ -358,9 +347,7 @@ namespace UniDocs.Controllers
             if (question.Length > 300) return BadRequest(new { summary = "Questions can contain up to 300 characters." });
             var doc = await _context.Documents.Where(d => d.Id == id)
                 .Select(d => new { d.Status, d.UserId, d.FilePath }).SingleOrDefaultAsync(token);
-            if (doc == null || doc.Status == Models.Enums.DocumentStatusEnum.Deleted ||
-                (doc.Status != Models.Enums.DocumentStatusEnum.Approved && !User.IsInRole("Admin")
-                 && doc.UserId.ToString() != User.FindFirstValue(ClaimTypes.NameIdentifier)))
+            if (doc == null || !CanRead(doc.Status, doc.UserId))
                 return NotFound(new { summary = "Document unavailable." });
 
             try
@@ -378,5 +365,10 @@ namespace UniDocs.Controllers
                 return StatusCode(503, new { summary = ex.Message });
             }
         }
+
+        private bool CanRead(DocumentStatusEnum status, int ownerId) =>
+            status == DocumentStatusEnum.Approved ||
+            (status == DocumentStatusEnum.Pending && (User.IsInRole("Admin") ||
+                ownerId.ToString() == User.FindFirstValue(ClaimTypes.NameIdentifier)));
     }
 }
