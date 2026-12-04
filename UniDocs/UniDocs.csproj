@@ -25,6 +25,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="UniDocs.Tests" />
     <Content Update="appsettings.Local.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
     <Content Update="App_Data\**;wwwroot\uploads\**" CopyToPublishDirectory="Never" />
   </ItemGroup>

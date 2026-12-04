@@ -5,7 +5,7 @@ using System.Text;
 
 namespace UniDocs.Services;
 
-public sealed class PdfImageTools(IConfiguration configuration)
+public sealed class PdfImageTools(IConfiguration configuration, ILogger<PdfImageTools>? logger = null)
 {
     private readonly SemaphoreSlim ocrSlots = new(2);
 
@@ -15,27 +15,100 @@ public sealed class PdfImageTools(IConfiguration configuration)
         try
         {
             var image = await RenderPage(file, page, 2400, "png", token);
-            var arguments = new List<string> { "stdin", "stdout", "-l",
-                configuration["PdfTools:OcrLanguages"] ?? "vie+eng" };
-            if (configuration["PdfTools:TessdataPath"] is { Length: > 0 } dataPath)
+            return await Recognize(image, structured: false, token);
+        }
+        finally { ocrSlots.Release(); }
+    }
+
+    internal async Task<IReadOnlyList<PdfOcrBlock>> ReadBlocks(FileInfo file, PdfScanPage page, CancellationToken token)
+    {
+        if (!ocrSlots.Wait(0)) throw new PdfToolException("The OCR reader is busy. Try again shortly.");
+        try
+        {
+            var blocks = new List<PdfOcrBlock>();
+            int retries = 0;
+            int count = page.HasSlideGrid ? 4 : 1;
+            for (int i = 1; i <= count; i++)
             {
-                arguments.Add("--tessdata-dir");
-                arguments.Add(dataPath);
+                PdfCrop? crop = page.HasSlideGrid ? page.GetSlide(i) : null;
+                var png = await RenderPage(file, page.Number, PdfScanPage.MaxPixels, "png", token, crop, cropBox: true);
+                var data = await Recognize(png, structured: true, token);
+                var slideBlocks = PdfOcrBlocks.Parse(data, page, crop, page.HasSlideGrid ? i : null);
+                blocks.AddRange(slideBlocks);
+
+                if (crop is not PdfCrop slide || retries >= 2) continue;
+                var screenshot = page.EmbeddedImages.Where(image =>
+                    image.X >= slide.X && image.Y >= slide.Y && image.Right <= slide.Right && image.Bottom <= slide.Bottom &&
+                    image.Width * image.Height >= slide.Width * slide.Height * 0.24 &&
+                    image.Width * image.Height <= slide.Width * slide.Height * 0.82)
+                    .OrderByDescending(image => image.Width * image.Height).FirstOrDefault();
+                if (screenshot.Width == 0) continue;
+
+                int x = Math.Max(screenshot.X - 10, slide.X);
+                int y = Math.Max(screenshot.Y - 10, slide.Y);
+                var region = new PdfCrop(x, y, Math.Min(screenshot.Right + 10, slide.Right) - x,
+                    Math.Min(screenshot.Bottom + 10, slide.Bottom) - y);
+                using var retryBudget = CancellationTokenSource.CreateLinkedTokenSource(token);
+                retryBudget.CancelAfter(TimeSpan.FromSeconds(4));
+                try
+                {
+                    var rgb = await RenderPage(file, page.Number, PdfScanPage.MaxPixels, null, retryBudget.Token, region, cropBox: true);
+                    if (DarkScreenshot.IncreaseContrast(rgb) is not { } contrast) continue;
+
+                    retries++;
+                    string? technicalLanguage = OcrLanguages.Split('+').Contains("eng") &&
+                        slideBlocks.Any(block => PdfOcrBlocks.LooksLikeCode(block.Text)) ? "eng" : null;
+                    var recovered = await Recognize(contrast, structured: true, retryBudget.Token,
+                        pageSegmentation: 6, languages: technicalLanguage);
+                    blocks.AddRange(PdfOcrBlocks.Parse(recovered, page, region, i));
+                }
+                catch (Exception ex) when (!token.IsCancellationRequested && ex is PdfToolException or OperationCanceledException)
+                {
+                    logger?.LogDebug("Dark screenshot OCR skipped on page {Page} ({ErrorType})", page.Number, ex.GetType().Name);
+                }
             }
-            var bytes = await Run("TesseractPath", "tesseract", arguments, image, 256 * 1024, token);
-            return Encoding.UTF8.GetString(bytes);
+            return blocks;
         }
         finally { ocrSlots.Release(); }
     }
 
     public Task<byte[]> Cover(FileInfo file, CancellationToken token) => RenderPage(file, 1, 480, "jpeg", token);
 
-    private Task<byte[]> RenderPage(FileInfo file, int page, int pixels, string format, CancellationToken token)
+    internal Task<byte[]> SourceImage(FileInfo file, int page, PdfCrop crop, CancellationToken token) =>
+        RenderPage(file, page, PdfScanPage.MaxPixels, "jpeg", token, crop, cropBox: true);
+
+    private string OcrLanguages => configuration["PdfTools:OcrLanguages"] ?? "vie+eng";
+
+    private async Task<string> Recognize(byte[] image, bool structured, CancellationToken token,
+        int? pageSegmentation = null, string? languages = null)
+    {
+        var arguments = new List<string> { "stdin", "stdout", "-l", languages ?? OcrLanguages };
+        if (configuration["PdfTools:TessdataPath"] is { Length: > 0 } dataPath)
+        {
+            arguments.Add("--tessdata-dir");
+            arguments.Add(dataPath);
+        }
+        if (pageSegmentation is int mode)
+            arguments.AddRange(["--psm", mode.ToString(CultureInfo.InvariantCulture)]);
+        if (structured) arguments.Add("tsv");
+        var bytes = await Run("TesseractPath", "tesseract", arguments, image,
+            (structured ? 1024 : 256) * 1024, token);
+        return Encoding.UTF8.GetString(bytes);
+    }
+
+    private Task<byte[]> RenderPage(FileInfo file, int page, int pixels, string? format, CancellationToken token,
+        PdfCrop? crop = null, bool cropBox = false)
     {
         string number = page.ToString(CultureInfo.InvariantCulture);
-        return Run("PopplerPath", "pdftoppm",
-            ["-f", number, "-l", number, "-scale-to", pixels.ToString(CultureInfo.InvariantCulture),
-                "-singlefile", "-" + format, file.FullName],
+        var args = new List<string> { "-f", number, "-l", number, "-scale-to", pixels.ToString(CultureInfo.InvariantCulture),
+            "-singlefile" };
+        if (format is not null) args.Add("-" + format);
+        if (cropBox) args.Add("-cropbox");
+        if (crop is PdfCrop box)
+            args.AddRange(["-x", box.X.ToString(CultureInfo.InvariantCulture), "-y", box.Y.ToString(CultureInfo.InvariantCulture),
+                "-W", box.Width.ToString(CultureInfo.InvariantCulture), "-H", box.Height.ToString(CultureInfo.InvariantCulture)]);
+        args.Add(file.FullName);
+        return Run("PopplerPath", "pdftoppm", args,
             null, (format == "jpeg" ? 1024 : 16 * 1024) * 1024, token);
     }
 

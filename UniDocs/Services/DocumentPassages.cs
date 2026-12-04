@@ -11,6 +11,8 @@ namespace UniDocs.Services;
 public sealed record Passage(string Source, string Text)
 {
     [JsonIgnore] public int? Page { get; init; }
+    [JsonIgnore] internal PdfCrop? Crop { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool NeedsVerification { get; init; }
 }
 
 public static class DocumentPassages
@@ -20,8 +22,14 @@ public static class DocumentPassages
     const int MaxChunks = 600;
     const int ChunkSize = 1100;
 
-    public static async Task<List<Passage>> ReadAsync(FileInfo file, CancellationToken token,
-        Func<FileInfo, int, CancellationToken, Task<string>>? readScannedPage = null)
+    public static Task<List<Passage>> ReadAsync(FileInfo file, CancellationToken token,
+        Func<FileInfo, int, CancellationToken, Task<string>>? readScannedPage = null) =>
+        ReadStructuredAsync(file, token, readScannedPage is null ? null : async (file, page, token) =>
+            [new PdfOcrBlock(await readScannedPage(file, page.Number, token))]);
+
+    internal static async Task<List<Passage>> ReadStructuredAsync(FileInfo file, CancellationToken token,
+        Func<FileInfo, PdfScanPage, CancellationToken, Task<IReadOnlyList<PdfOcrBlock>>>? readScannedPage,
+        int? requestedPage = null)
     {
         if (file.Length > 12 * 1024 * 1024)
             throw new StudyInputException("AI supports files up to 12 MiB.");
@@ -34,10 +42,12 @@ public static class DocumentPassages
                 using (var pdf = PdfDocument.Open(stream))
                 {
                     if (pdf.NumberOfPages > MaxSections) throw TooLong();
+                    if (requestedPage is int requested && (requested < 1 || requested > pdf.NumberOfPages))
+                        return chunks;
                     int scannedPages = 0;
                     using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
                     deadline.CancelAfter(TimeSpan.FromSeconds(90));
-                    for (int i = 1; i <= pdf.NumberOfPages; i++)
+                    for (int i = requestedPage ?? 1; i <= (requestedPage ?? pdf.NumberOfPages); i++)
                     {
                         token.ThrowIfCancellationRequested();
                         var page = pdf.GetPage(i);
@@ -52,14 +62,40 @@ public static class DocumentPassages
                                 throw new StudyInputException("OCR supports up to 24 scanned pages per file. Try a shorter extract.");
                             try
                             {
-                                var recognized = await readScannedPage(file, i, deadline.Token);
-                                if (recognized.Any(char.IsLetterOrDigit))
+                                var blocks = await readScannedPage(file, PdfScanPage.From(page), deadline.Token);
+                                var native = Regex.Replace(text, @"\s+", " ").Trim();
+                                if (blocks.Count == 1 && blocks[0].Crop is null && blocks[0].SlidePosition is null)
                                 {
-                                    string native = Regex.Replace(text, @"\s+", " ").Trim();
-                                    string scanned = Regex.Replace(recognized, @"\s+", " ");
-                                    text = !hasText || scanned.Contains(native, StringComparison.OrdinalIgnoreCase)
-                                        ? recognized : text.TrimEnd() + "\n" + recognized;
+                                    var block = blocks[0];
+                                    if (block.Text.Any(char.IsLetterOrDigit))
+                                    {
+                                        var recognized = Regex.Replace(block.Text, @"\s+", " ");
+                                        text = !hasText || recognized.Contains(native, StringComparison.OrdinalIgnoreCase)
+                                            ? block.Text : text.TrimEnd() + "\n" + block.Text;
+                                        Add($"Page {i}", text, i, block);
+                                    }
+                                    else Add($"Page {i}", text, i);
+                                    continue;
                                 }
+
+                                if (hasText && !blocks.Any(block => Regex.Replace(block.Text, @"\s+", " ")
+                                    .Contains(native, StringComparison.OrdinalIgnoreCase)))
+                                    Add($"Page {i}", text, i);
+
+                                int blockNumber = 0;
+                                foreach (var block in blocks)
+                                {
+                                    string location = block.SlidePosition switch
+                                    {
+                                        1 => "upper left",
+                                        2 => "upper right",
+                                        3 => "lower left",
+                                        4 => "lower right",
+                                        _ => "scan"
+                                    };
+                                    Add($"Page {i}, {location}, block {++blockNumber}", block.Text, i, block);
+                                }
+                                continue;
                             }
                             catch (OperationCanceledException) when (!token.IsCancellationRequested)
                             {
@@ -96,15 +132,16 @@ public static class DocumentPassages
             default:
                 throw new StudyInputException("AI supports PDF, DOCX and PPTX. Convert this file to one of those formats first.");
         }
-        if (chunks.Count == 0)
+        if (chunks.Count == 0 && requestedPage is null)
             throw new StudyInputException(file.Extension.Equals(".pdf", StringComparison.OrdinalIgnoreCase)
                 ? "No readable text found. Try a clearer scan or a PDF with selectable text."
                 : "No readable text found in this Office file. Export image-only pages to PDF to use OCR.");
         return chunks;
 
-        void Add(string source, string text, int? page = null)
+        void Add(string source, string text, int? page = null, PdfOcrBlock? ocr = null)
         {
-            text = Regex.Replace(text.Replace("\r\n", "\n").Replace('\r', '\n'), @"[^\S\n]+", " ").Trim();
+            text = text.Replace("\r\n", "\n").Replace('\r', '\n').Trim();
+            if (ocr is null) text = Regex.Replace(text, @"[^\S\n]+", " ");
             if (!text.Any(char.IsLetterOrDigit)) return;
             int part = 0;
             int start = 0;
@@ -129,7 +166,12 @@ public static class DocumentPassages
 
                 var passage = text[start..boundary].Trim();
                 if (passage.Any(char.IsLetterOrDigit))
-                    chunks.Add(new Passage($"{source}, passage {++part}", passage) { Page = page });
+                    chunks.Add(new Passage($"{source}, passage {++part}", passage)
+                    {
+                        Page = page,
+                        Crop = ocr?.Crop,
+                        NeedsVerification = ocr?.NeedsVerification == true
+                    });
                 if (boundary == text.Length) break;
                 start = paragraphBreak ? boundary : Math.Max(start + 1, boundary - 120);
                 while (start < boundary && !char.IsWhiteSpace(text[start - 1]) && !char.IsWhiteSpace(text[start])) start++;
