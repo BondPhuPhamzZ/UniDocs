@@ -36,8 +36,7 @@ internal static partial class DocumentRetrieval
         if (pageNumbers.Count != 0)
             rankingQuestion = PageInstruction().Replace(rankingQuestion.Trim(), " ");
         var translated = englishTerms is null ? "" : PageReference().Replace(Fold(englishTerms), " ");
-        var queryTerms = Tokenize(rankingQuestion + " " + translated).Where(term => !StopWords.Contains(term))
-            .Distinct(StringComparer.Ordinal).ToList();
+        var queryTerms = QueryTerms(string.IsNullOrWhiteSpace(translated) ? rankingQuestion : translated);
         if (queryTerms.Count == 0)
             return pageNumbers.Count == 0 ? [] : Spread(scoped.ToList(), QuestionLimit);
 
@@ -89,6 +88,21 @@ internal static partial class DocumentRetrieval
     internal static HashSet<int> RequestedPages(string question) =>
         PageReference().Matches(Fold(question)).Select(match =>
             int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)).ToHashSet();
+
+    internal static bool HasStrongMatch(string question, IReadOnlyList<Passage> sources)
+    {
+        var folded = Fold(question);
+        var rankingQuestion = PageReference().Replace(folded, " ");
+        if (PageReference().IsMatch(folded)) rankingQuestion = PageInstruction().Replace(rankingQuestion.Trim(), " ");
+        var terms = QueryTerms(rankingQuestion);
+        if (terms.Count == 0) return sources.Count > 0;
+        int required = Math.Min(3, Math.Max(1, (terms.Count + 2) / 3));
+        return sources.Any(source => !source.NeedsVerification &&
+            Tokenize(Fold(source.Text)).Intersect(terms, StringComparer.Ordinal).Take(required).Count() == required);
+    }
+
+    private static List<string> QueryTerms(string value) => Tokenize(value).Where(term => !StopWords.Contains(term))
+        .Distinct(StringComparer.Ordinal).ToList();
 
     private static IReadOnlyList<Passage> Spread(IReadOnlyList<Passage> passages, int limit) =>
         passages.Count <= limit ? passages :
