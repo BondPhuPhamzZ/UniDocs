@@ -29,10 +29,14 @@ document.querySelector('#tab-saved')?.addEventListener('submit', async event => 
         if (!response.ok) throw new Error();
         const data = await response.json();
         if (data.saved !== false) throw new Error();
-        const row = form.closest('tr');
-        const body = row.parentElement;
-        row.remove();
-        status.textContent = body.rows.length ? data.message : "You haven't saved any favorite documents!";
+        const body = form.closest('tbody');
+        const documentId = form.elements.documentId.value;
+        for (const item of body.querySelectorAll('[data-remove-favorite]')) {
+            if (item.elements.documentId.value === documentId) item.closest('tr').remove();
+        }
+        const remaining = body.rows.length;
+        document.querySelector('#savedDocumentCount').textContent = '(' + remaining + ')';
+        status.textContent = remaining ? data.message : "You haven't saved any favorite documents!";
     } catch {
         status.textContent = 'Could not remove this favorite. Please try again.';
     } finally {
