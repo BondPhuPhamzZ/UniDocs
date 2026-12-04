@@ -28,6 +28,8 @@ public sealed class PdfImageTools(IConfiguration configuration)
         finally { ocrSlots.Release(); }
     }
 
+    public Task<byte[]> Cover(FileInfo file, CancellationToken token) => RenderPage(file, 1, 480, "jpeg", token);
+
     private Task<byte[]> RenderPage(FileInfo file, int page, int pixels, string format, CancellationToken token)
     {
         string number = page.ToString(CultureInfo.InvariantCulture);
