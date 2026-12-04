@@ -11,6 +11,7 @@ namespace UniDocs.Services;
 public sealed record Passage(string Source, string Text)
 {
     [JsonIgnore] public int? Page { get; init; }
+    [JsonIgnore] internal int? SlidePosition { get; init; }
     [JsonIgnore] internal PdfCrop? Crop { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool NeedsVerification { get; init; }
 }
@@ -169,6 +170,7 @@ public static class DocumentPassages
                     chunks.Add(new Passage($"{source}, passage {++part}", passage)
                     {
                         Page = page,
+                        SlidePosition = ocr?.SlidePosition,
                         Crop = ocr?.Crop,
                         NeedsVerification = ocr?.NeedsVerification == true
                     });

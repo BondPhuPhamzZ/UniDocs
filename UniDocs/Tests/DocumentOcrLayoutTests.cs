@@ -118,6 +118,42 @@ public sealed class DocumentOcrLayoutTests
         Assert.True(DocumentRetrieval.HasStrongMatch("Tóm tắt trang 10", answer));
     }
 
+    [Theory]
+    [InlineData("Tóm tắt trang 10 của tài liệu")]
+    [InlineData("Hãy tóm tắt nội dung trang 10 của tài liệu này.")]
+    [InlineData("Please summarize page 10 of this document.")]
+    [InlineData("Bạn có thể tóm tắt trang 10 của tài liệu này không?")]
+    [InlineData("tom tat trang 10 cua tai lieu")]
+    public void PageOverviewDoesNotSearchForTheInstructionWords(string question)
+    {
+        Passage[] chunks =
+        [
+            new("Page 10, upper left", "ListResponses filters invited guests.") { Page = 10 },
+            new("Page 10, lower left", "The view shows names and phone numbers.") { Page = 10 },
+            new("Page 11", "Validation checks required data.") { Page = 11 }
+        ];
+
+        Assert.True(DocumentRetrieval.IsOverview(question));
+        var sources = DocumentPassages.Retrieve(chunks, question);
+        Assert.Equal(2, sources.Count);
+        Assert.All(sources, passage => Assert.Equal(10, passage.Page));
+    }
+
+    [Fact]
+    public void SummaryWithAnExplicitTopicStillSearchesForRelevantEvidence()
+    {
+        Passage[] chunks =
+        [
+            new("Page 10, upper left", "ListResponses filters invited guests.") { Page = 10 },
+            new("Page 10, lower left", "Validation checks required data.") { Page = 10 }
+        ];
+
+        const string question = "Tóm tắt validation ở trang 10 của tài liệu";
+        Assert.True(DocumentRetrieval.IsSummary(question));
+        Assert.False(DocumentRetrieval.IsOverview(question));
+        Assert.Equal("Page 10, lower left", Assert.Single(DocumentPassages.Retrieve(chunks, question)).Source);
+    }
+
     [Fact]
     public void DarkScreenshotContrastPreservesImageDimensionsAndSkipsLightOrInvalidData()
     {
