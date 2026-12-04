@@ -28,7 +28,7 @@ public sealed class DocumentStudyTests
     }
 
     [Fact]
-    public void PdfRetrievesThePageWithTheAnswer()
+    public async Task PdfRetrievesThePageWithTheAnswer()
     {
         var builder = new PdfDocumentBuilder();
         var font = builder.AddStandard14Font(Standard14Font.Helvetica);
@@ -36,7 +36,7 @@ public sealed class DocumentStudyTests
             builder.AddPage(200, 200).AddText(term, 12, new PdfPoint(20, 100), font);
         var path = Path.Combine(root, "notes.pdf");
         File.WriteAllBytes(path, builder.Build());
-        var chunks = DocumentPassages.Read(new FileInfo(path), default);
+        var chunks = await DocumentPassages.ReadAsync(new FileInfo(path), default);
         var hit = Assert.Single(DocumentPassages.Retrieve(chunks, "photosynthesis"));
         Assert.Equal("Page 2, passage 1", hit.Source);
         Assert.Contains("Photosynthesis", hit.Text);
@@ -44,20 +44,43 @@ public sealed class DocumentStudyTests
     }
 
     [Fact]
-    public void PresentationUsesNumericPartOrderAndExcludesNotes()
+    public async Task MixedPdfRecognizesOnlyTheScanAndKeepsItsPageNumber()
+    {
+        var builder = new PdfDocumentBuilder();
+        var font = builder.AddStandard14Font(Standard14Font.Helvetica);
+        builder.AddPage(200, 200).AddText("Native paragraph", 12, new PdfPoint(20, 100), font);
+        var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhVAAAAAElFTkSuQmCC");
+        builder.AddPage(200, 200).AddPng(png, new PdfRectangle(20, 20, 180, 180));
+        var path = Path.Combine(root, "mixed.pdf");
+        File.WriteAllBytes(path, builder.Build());
+        var pages = new List<int>();
+        var chunks = await DocumentPassages.ReadAsync(new FileInfo(path), default, (_, page, _) =>
+        {
+            pages.Add(page);
+            return Task.FromResult("Nội dung quang hợp");
+        });
+
+        Assert.Equal(2, Assert.Single(pages));
+        Assert.Contains(chunks, c => c.Source == "Page 1, passage 1" && c.Text == "Native paragraph");
+        var hit = Assert.Single(DocumentPassages.Retrieve(chunks, "quang hợp"));
+        Assert.Equal("Page 2, passage 1", hit.Source);
+    }
+
+    [Fact]
+    public async Task PresentationUsesNumericPartOrderAndExcludesNotes()
     {
         var file = Office("deck.pptx", ("ppt/slides/slide10.xml", "<p><t>End</t></p>"),
             ("ppt/slides/slide2.xml", "<p><t>Start</t></p>"), ("ppt/notesSlides/notesSlide1.xml", "<p><t>Private</t></p>"));
-        Assert.Equal(new[] { "Start", "End" }, DocumentPassages.Read(file, default).Select(c => c.Text));
+        Assert.Equal(new[] { "Start", "End" }, (await DocumentPassages.ReadAsync(file, default)).Select(c => c.Text));
     }
 
     [Theory]
     [InlineData("empty.docx", "<p/>")]
     [InlineData("legacy.doc", "<p><t>text</t></p>")]
-    public void UnreadableFormatsDoNotInventContent(string fileName, string xml)
+    public async Task UnreadableFormatsDoNotInventContent(string fileName, string xml)
     {
         var file = Office(fileName, ("word/document.xml", xml));
-        Assert.Throws<StudyInputException>(() => DocumentPassages.Read(file, default));
+        await Assert.ThrowsAsync<StudyInputException>(() => DocumentPassages.ReadAsync(file, default));
     }
 
     [Fact]
@@ -68,7 +91,7 @@ public sealed class DocumentStudyTests
         builder.Configuration["GeminiApiKey"] = Guid.NewGuid().ToString();
         var provider = new RecordingProvider();
         using var reader = new DocumentStudyService(builder.Environment, builder.Configuration, provider,
-            NullLogger<DocumentStudyService>.Instance);
+            NullLogger<DocumentStudyService>.Instance, new PdfImageTools(builder.Configuration));
         var result = await reader.Answer(1, "/uploads/lecture.docx", "", default);
         Assert.Contains("Raremarker123", provider.Requests.Single());
         Assert.Contains("Raremarker123", Assert.Single(result!.Sources).Text);

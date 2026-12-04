@@ -12,6 +12,12 @@ namespace UniDocs
         public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
+            if (builder.Environment.IsDevelopment())
+            {
+                var localTools = new ConfigurationBuilder().SetBasePath(builder.Environment.ContentRootPath)
+                    .AddJsonFile("appsettings.Local.json", optional: true).Build();
+                builder.Configuration.AddInMemoryCollection(localTools.GetSection("PdfTools").AsEnumerable());
+            }
 
             // Database
             builder.Services.AddDbContext<AppDbContext>(options =>
@@ -26,6 +32,7 @@ namespace UniDocs
                 });
 
             builder.Services.AddControllersWithViews();
+            builder.Services.AddSingleton<Services.PdfImageTools>();
             builder.Services.AddSingleton<Services.DocumentStudyService>();
             builder.Services.AddHttpClient("Gemini", client =>
             {
