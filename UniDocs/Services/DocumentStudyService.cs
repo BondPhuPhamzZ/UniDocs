@@ -58,7 +58,7 @@ public sealed class DocumentStudyService(IWebHostEnvironment environment, IConfi
     {
         var apiKey = config["GeminiApiKey"];
         if (string.IsNullOrWhiteSpace(apiKey)) throw new HttpRequestException("Provider unavailable.");
-        var model = config["Gemini:Model"] ?? "gemini-2.5-flash";
+        var model = config["Gemini:Model"] ?? "gemini-3.5-flash-lite";
         using var client = clients.CreateClient("Gemini");
         using var request = new HttpRequestMessage(HttpMethod.Post,
             $"v1beta/models/{Uri.EscapeDataString(model)}:generateContent");

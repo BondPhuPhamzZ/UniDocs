@@ -52,7 +52,7 @@ Remove-Variable geminiInput
 dotnet run --project UniDocs/UniDocs.csproj --launch-profile UniDocs
 ```
 
-Máy chủ triển khai đọc các giá trị từ kho secret của môi trường chạy. Dùng tên `GeminiApiKey`, `ConnectionStrings__DefaultConnection`, `VnPay__TmnCode` và `VnPay__HashSecret`. Có thể chọn model bằng `Gemini__Model`. Model mặc định là `gemini-2.5-flash`. Với database mới cần tài khoản quản trị ban đầu, cung cấp `BootstrapAdmin__Email` và `BootstrapAdmin__Password` cho lần khởi động đầu tiên rồi gỡ khỏi cấu hình. Với tài khoản đã tồn tại, đổi mật khẩu ngay trong hệ thống. User Secrets dành cho máy phát triển. [Microsoft Learn](https://learn.microsoft.com/en-us/aspnet/core/security/app-secrets?view=aspnetcore-8.0)
+Máy chủ triển khai đọc các giá trị từ kho secret của môi trường chạy. Dùng tên `GeminiApiKey`, `ConnectionStrings__DefaultConnection`, `VnPay__TmnCode` và `VnPay__HashSecret`. Có thể chọn model bằng `Gemini__Model`. Model mặc định là `gemini-3.5-flash-lite`. Với database mới cần tài khoản quản trị ban đầu, cung cấp `BootstrapAdmin__Email` và `BootstrapAdmin__Password` cho lần khởi động đầu tiên rồi gỡ khỏi cấu hình. Với tài khoản đã tồn tại, đổi mật khẩu ngay trong hệ thống. User Secrets dành cho máy phát triển. [Microsoft Learn](https://learn.microsoft.com/en-us/aspnet/core/security/app-secrets?view=aspnetcore-8.0)
 
 ## AI đọc tài liệu như thế nào?
 

@@ -113,7 +113,8 @@ public sealed class DocumentStudyTests
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
             Requests.Add(await request.Content!.ReadAsStringAsync(token));
-            Assert.False(request.RequestUri!.Query.Contains("key"));
+            Assert.Equal("/v1beta/models/gemini-3.5-flash-lite:generateContent", request.RequestUri!.AbsolutePath);
+            Assert.DoesNotContain("key", request.RequestUri.Query);
             Assert.True(request.Headers.Contains("x-goog-api-key"));
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new {
                 candidates = new[] { new { content = new { parts = new[] { new { text = "Test answer" } } } } }
