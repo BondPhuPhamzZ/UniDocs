@@ -323,6 +323,24 @@ namespace UniDocs.Controllers
 
         [AllowAnonymous]
         [HttpGet]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        [SkipStatusCodePages]
+        public async Task<IActionResult> Cover(int id, [FromServices] DocumentCoverService covers, CancellationToken token)
+        {
+            var path = await _context.Documents
+                .Where(d => d.Id == id && d.Status == Models.Enums.DocumentStatusEnum.Approved)
+                .Select(d => d.FilePath).SingleOrDefaultAsync(token);
+            if (string.IsNullOrEmpty(path) || !path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+                return NotFound();
+
+            var image = await covers.Get(id, path, token);
+            if (image is null) return NotFound();
+            Response.Headers.XContentTypeOptions = "nosniff";
+            return File(image, "image/jpeg");
+        }
+
+        [AllowAnonymous]
+        [HttpGet]
         [EnableRateLimiting("study")]
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public Task<IActionResult> AiSummary(int id, CancellationToken token) => Study(id, "", token);

@@ -33,6 +33,7 @@ namespace UniDocs
 
             builder.Services.AddControllersWithViews();
             builder.Services.AddSingleton<Services.PdfImageTools>();
+            builder.Services.AddSingleton<Services.DocumentCoverService>();
             builder.Services.AddSingleton<Services.DocumentStudyService>();
             builder.Services.AddHttpClient("Gemini", client =>
             {
