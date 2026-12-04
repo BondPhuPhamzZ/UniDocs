@@ -7,6 +7,7 @@ using UniDocs.Models;
 using UniDocs.Models.Enums;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
+using System.Globalization;
 
 namespace UniDocs.Controllers
 {
@@ -73,68 +74,84 @@ namespace UniDocs.Controllers
 
         }
 
-        // Download
-        public async Task<IActionResult> Download(int id)
+        [HttpGet]
+        public IActionResult Download(int id) => RedirectToAction(nameof(Detail), new { id });
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> Download(int id, CancellationToken token)
         {
-            var document = await _context.Documents.FindAsync(id);
+            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId))
+                return Unauthorized();
+
+            var document = await _context.Documents.AsNoTracking().SingleOrDefaultAsync(d => d.Id == id, token);
             if (document == null || !CanRead(document.Status, document.UserId))
-            {
-                return NotFound("Document does not exists");
-            }
-
-            var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (string.IsNullOrEmpty(userIdStr)) 
-                return RedirectToAction("Login", "Account");
-            int userId = int.Parse(userIdStr);
-            var user = await _context.Users.FindAsync(userId);
-
-            if (user == null)
-            {
-                return RedirectToAction("Login", "Account");
-            }
-
-            bool isVip = user.VipExpirationDate.HasValue && user.VipExpirationDate.Value > DateTime.Now;
-
-            if (isVip)
-            {
-                if (!user.LastDownloadDate.HasValue || user.LastDownloadDate.Value.Date != DateTime.Now.Date)
-                {
-                    user.DailyDownloadCount = 0; 
-                }
-            }
-
-            // check 
-            bool canDownload = false;
-            if (isVip && user.DailyDownloadCount < 10)
-            {
-                user.DailyDownloadCount += 1;
-                user.LastDownloadDate = DateTime.Now;
-                canDownload = true;
-            }
-            else if (user.Credits > 0)
-            {
-                user.Credits -= 1;
-                canDownload = true;
-            }
-
-            if (!canDownload)
-            {
-                return RedirectToAction("Detail", new { id = document.Id }); 
-            }
+                return NotFound(new { message = "Document unavailable." });
 
             var file = _files.Find(document.FilePath);
-            if (file is null)
+            if (file is null) return NotFound(new { message = "The file is no longer available." });
+
+            FileStream stream;
+            try
             {
-                return NotFound("Error: File not found on the server!");
+                stream = file.Open(FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+            }
+            catch (IOException ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+            {
+                return NotFound(new { message = "The file is no longer available." });
             }
 
-            document.DownloadCount += 1;
-            await _context.SaveChangesAsync();
+            bool handedOff = false;
+            try
+            {
+                await using var transaction = await _context.Database.BeginTransactionAsync(token);
+                // Serialize quota changes across requests from the same account.
+                var user = await _context.Users
+                    .FromSqlInterpolated($"SELECT * FROM dbo.Users WITH (UPDLOCK) WHERE Id = {userId}")
+                    .SingleOrDefaultAsync(token);
+                if (user == null || !user.IsActive) return Forbid();
 
-            Response.Headers.XContentTypeOptions = "nosniff";
-            return PhysicalFile(file.FullName, "application/octet-stream", document.Title + file.Extension);
+                var now = DateTime.Now;
+                if (HasVipDownloads(user.VipExpirationDate, user.LastDownloadDate, user.DailyDownloadCount, now))
+                {
+                    user.DailyDownloadCount = user.LastDownloadDate?.Date == now.Date ? user.DailyDownloadCount + 1 : 1;
+                    user.LastDownloadDate = now;
+                }
+                else if (user.Credits > 0) user.Credits--;
+                else
+                {
+                    const string message = "You have no downloads left. Upload a document or upgrade your plan.";
+                    if (Request.Headers.Accept.Any(value => value == "application/octet-stream"))
+                        return Conflict(new { message });
+                    TempData["ErrorMessage"] = message;
+                    return RedirectToAction(nameof(Detail), new { id });
+                }
 
+                var target = _context.Documents.Where(d => d.Id == id && d.Status == document.Status);
+                if (await target.ExecuteUpdateAsync(setters => setters
+                    .SetProperty(d => d.DownloadCount, d => d.DownloadCount + 1), token) != 1)
+                    return NotFound(new { message = "Document unavailable." });
+
+                var count = await target.Select(d => d.DownloadCount).SingleAsync(token);
+                await _context.SaveChangesAsync(token);
+                await transaction.CommitAsync(token);
+
+                Response.Headers.XContentTypeOptions = "nosniff";
+                Response.Headers["X-Document-Download-Count"] = count.ToString(CultureInfo.InvariantCulture);
+                Response.Headers["X-Document-Credits"] = user.Credits.ToString(CultureInfo.InvariantCulture);
+                var result = File(stream, "application/octet-stream", document.Title + file.Extension);
+                handedOff = true;
+                return result;
+            }
+            finally
+            {
+                if (!handedOff) await stream.DisposeAsync();
+            }
         }
+
+        private static bool HasVipDownloads(DateTime? expiration, DateTime? lastDownload, int count, DateTime now) =>
+            expiration > now && (lastDownload?.Date != now.Date || count < 10);
 
         // Upload page
         public async Task<IActionResult> Upload()
@@ -148,6 +165,8 @@ namespace UniDocs.Controllers
         [RequestSizeLimit(51 * 1024 * 1024)]
         public async Task<IActionResult> Upload([Bind("Title,Description,DocType,AcademicYear,CourseId")] Document model, IFormFile uploadedFile)
         {
+            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId))
+                return Unauthorized();
             ModelState.Remove("FilePath");
             ModelState.Remove("User");
             ModelState.Remove("Course");
@@ -183,6 +202,13 @@ namespace UniDocs.Controllers
                 return View(model);
             }
 
+            if (!await _context.Courses.AnyAsync(c => c.Id == model.CourseId, HttpContext.RequestAborted))
+            {
+                ModelState.AddModelError(nameof(model.CourseId), "Please select an existing course.");
+                ViewBag.Courses = await _context.Courses.ToListAsync();
+                return View(model);
+            }
+
             var (storedPath, file) = _files.Allocate(extension);
             try
             {
@@ -202,17 +228,29 @@ namespace UniDocs.Controllers
             model.DownloadCount = 0;
             model.Status = Models.Enums.DocumentStatusEnum.Approved;
 
-            var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            model.UserId = int.Parse(userIdStr);
-
-            _context.Documents.Add(model);
-            await _context.SaveChangesAsync();
-
-            var currentUser = await _context.Users.FindAsync(model.UserId);
-            if (currentUser != null)
+            model.UserId = userId;
+            var token = HttpContext.RequestAborted;
+            bool commitStarted = false;
+            try
             {
-                currentUser.Credits += 2;
-                await _context.SaveChangesAsync();
+                await using var transaction = await _context.Database.BeginTransactionAsync(token);
+                var affected = await _context.Users.Where(u => u.Id == userId && u.IsActive)
+                    .ExecuteUpdateAsync(setters => setters.SetProperty(u => u.Credits, u => u.Credits + 2), token);
+                if (affected != 1)
+                {
+                    _files.Delete(storedPath);
+                    return Forbid();
+                }
+                _context.Documents.Add(model);
+                await _context.SaveChangesAsync(token);
+                commitStarted = true;
+                await transaction.CommitAsync(token);
+            }
+            catch
+            {
+                // Keep the file if the database commit outcome is unknown.
+                if (!commitStarted) _files.Delete(storedPath);
+                throw;
             }
             TempData["SuccessMessage"] = "Document uploaded successfully! You earned 2 Credits.";
             return RedirectToAction("Profile", "Account");
@@ -243,20 +281,12 @@ namespace UniDocs.Controllers
             if (!string.IsNullOrEmpty(userIdStr))
             {
                 var currentUser = await _context.Users.Where(u => u.Id == int.Parse(userIdStr))
-                    .Select(u => new { u.Credits, u.VipExpirationDate, u.LastDownloadDate, u.DailyDownloadCount,
-                        IsSaved = u.SavedDocuments!.Any(s => s.DocumentId == id) }).SingleOrDefaultAsync();
+                    .Select(u => new { u.Credits, IsSaved = u.SavedDocuments!.Any(s => s.DocumentId == id) }).SingleOrDefaultAsync();
                 ViewBag.IsSaved = currentUser?.IsSaved ?? false;
-                ViewBag.UserCredits = currentUser?.Credits ?? 0;
-                
-                bool isVip = currentUser?.VipExpirationDate > DateTime.Now;
-                bool hasVipDownloadsLeft = currentUser != null && isVip && (currentUser.LastDownloadDate?.Date != DateTime.Now.Date || currentUser.DailyDownloadCount < 10);
-                
-                ViewBag.CanDownload = (ViewBag.UserCredits > 0) || hasVipDownloadsLeft;
             }
             else
             {
-                ViewBag.UserCredits = 0; 
-                ViewBag.CanDownload = false;
+                ViewBag.UserCredits = 0;
             }
 
             return View(document);

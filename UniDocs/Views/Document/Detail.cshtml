@@ -25,6 +25,7 @@
                     </span>
                     <span><span class="fw-bold text-dark">Year: </span> @Model.AcademicYear</span>
                     <span><span class="fw-bold text-dark">Type: </span> @Model.DocType</span>
+                    <span><span class="fw-bold text-dark">Downloads: </span> <span data-download-count="@Model.Id">@Model.DownloadCount</span></span>
                 </div>
 
                 <div class="small text-muted">
@@ -79,23 +80,20 @@
                     
                     @* Nút Download *@
                     <div class="d-flex gap-2">
-                        @if (!User.Identity.IsAuthenticated)
+                        @if (User.Identity?.IsAuthenticated != true)
                         {
-                            <a asp-controller="Document" asp-action="Download" asp-route-id="@Model.Id" class="btn btn-primary fw-bold rounded flex-grow-1">
+                            <a asp-controller="Account" asp-action="Login" class="btn btn-primary fw-bold rounded flex-grow-1">
                                 <i class="bi bi-download me-2"></i>Download
                             </a>
-                        }
-                        else if (ViewBag.CanDownload != null && !(bool)ViewBag.CanDownload)
-                        {
-                            <button type="button" class="btn btn-primary fw-bold rounded flex-grow-1" data-bs-toggle="modal" data-bs-target="#outOfCreditsModal">
-                                <i class="bi bi-download me-2"></i>Download
-                            </button>
                         }
                         else
                         {
-                            <a asp-controller="Document" asp-action="Download" asp-route-id="@Model.Id" class="btn btn-primary fw-bold rounded flex-grow-1">
-                                <i class="bi bi-download me-2"></i>Download
-                            </a>
+                            <form id="downloadForm" asp-action="Download" asp-route-id="@Model.Id" method="post"
+                                  data-document-id="@Model.Id" data-filename="@(Model.Title + System.IO.Path.GetExtension(Model.FilePath))">
+                                <button class="btn btn-primary fw-bold rounded w-100" type="submit">
+                                    <i class="bi bi-download me-2"></i>Download
+                                </button>
+                            </form>
                         }
                     </div>
 
@@ -117,6 +115,11 @@
                     }
                 </div>
 
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <p class="small text-muted mb-2">Credits: <span id="downloadCredits">@ViewBag.UserCredits</span></p>
+                    <div id="downloadStatus" class="small" role="status"></div>
+                }
                 @* Form Báo cáo (Collapse) *@
                 <div id="favoriteStatus" class="small" role="status"></div>
                 @if (User.Identity!.IsAuthenticated)
