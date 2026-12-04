@@ -1,40 +1,28 @@
-using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
-using UniDocs.Models;
 using Microsoft.EntityFrameworkCore;
-using UniDocs.Data; // Dùng cho Include
+using UniDocs.Data;
+using UniDocs.Services;
 
 namespace UniDocs.Controllers
 {
     public class HomeController : Controller
     {
         private readonly AppDbContext _context; 
-        private readonly ILogger<HomeController> _logger;
-
-        public HomeController(AppDbContext context, ILogger<HomeController> logger)
+        public HomeController(AppDbContext context)
         {
             _context = context;
-            _logger = logger;
         }
 
         // Home page
-        public async Task<IActionResult> Index(string query)
+        public async Task<IActionResult> Index(string? query, CancellationToken token)
         {
-            var documentsQuery = _context.Documents
-                .Include(d => d.Course)
-                .Include(d => d.User)
-                .Where(d => d.Status == Models.Enums.DocumentStatusEnum.Approved);
-
-            if (!string.IsNullOrEmpty(query))
-            {
-                documentsQuery = documentsQuery.Where(d => d.Title.Contains(query) || d.Course.CourseName.Contains(query));
-                ViewBag.SearchQuery = query;
-            }
-
-            var documents = await documentsQuery
-                .OrderByDescending(d => d.UploadDate)
+            var term = LibrarySearch.Normalize(query);
+            if (term.Length != 0) return RedirectToAction("Search", "Course", new { query = term });
+            var documents = await _context.Documents.AsNoTracking().Include(d => d.Course)
+                .Where(d => d.Status == Models.Enums.DocumentStatusEnum.Approved)
+                .OrderByDescending(d => d.UploadDate).ThenByDescending(d => d.Id)
                 .Take(8)
-                .ToListAsync();
+                .ToListAsync(token);
 
             return View(documents);
         }

@@ -35,6 +35,11 @@
         @* === Khu vực các tài liệu thuộc môn học đó hiển thị (PHẢI) === *@
         <div class="col-lg-9">
 
+            <form asp-action="Detail" asp-route-id="@ViewBag.CourseId" method="get" class="input-group mb-3">
+                <input type="search" name="docQuery" maxlength="120" value="@ViewBag.DocQuery" class="form-control"
+                       aria-label="Search this course" placeholder="Search documents in this course" />
+                <button type="submit" class="btn btn-outline-primary">Search</button>
+            </form>
             @if (!string.IsNullOrEmpty(ViewBag.DocQuery as string))
             {
                 <div class="alert alert-primary shadow-sm mb-4">
@@ -55,14 +60,13 @@
                 </div>
 
                 @* Thanh phân trang *@
-                <partial name="_PaginationPartial" model="@(new UniDocs.ViewModels.PaginationViewModel { CurrentPage = ViewBag.CurrentPage ?? 1, TotalPages = ViewBag.TotalPages ?? 1, UrlTemplate = Url.Action("Detail", new { id = ViewBag.CourseId, docQuery = ViewBag.DocQuery, page = "{0}" })?.Replace("%7B0%7D", "{0}") })" />
+                <partial name="_PaginationPartial" model="@(new UniDocs.ViewModels.PaginationViewModel(ViewBag.CurrentPage, ViewBag.TotalPages, "Detail", new { id = ViewBag.CourseId, docQuery = ViewBag.DocQuery }))" />
 
             }
             else
             {
                 <div class="alert alert-primary bg-primary-subtle text-primary border-primary-subtle text-center py-5 shadow-sm">
-                    <h5 class="title-lg text-dark mb-3">No documents yet</h5>
-                    <p class="mb-0">This course doesn't have any documents yet. Be the first to contribute!</p>
+                    <h5 class="title-lg text-dark mb-0">@(string.IsNullOrEmpty(ViewBag.DocQuery as string) ? "No documents yet" : "No matching documents")</h5>
                 </div>
             }
 

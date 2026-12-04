@@ -61,7 +61,7 @@
 
 @if (Model.TotalPages > 1)
 {
-    <partial name="_PaginationPartial" model="@(new UniDocs.ViewModels.PaginationViewModel { CurrentPage = Model.CurrentPage, TotalPages = Model.TotalPages, UrlTemplate = Url.Page("./Courses", new { p = "{0}" })?.Replace("%7B0%7D", "{0}") })" />
+    <partial name="_PaginationPartial" model="@(new UniDocs.ViewModels.PaginationViewModel(Model.CurrentPage, Model.TotalPages, "./Courses", new { }, "p", IsRazorPage: true))" />
 }
 
 @* Datalist cho Department *@

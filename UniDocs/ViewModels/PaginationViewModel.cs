@@ -1,9 +1,4 @@
-namespace UniDocs.ViewModels
-{
-    public class PaginationViewModel
-    {
-        public int CurrentPage { get; set; }
-        public int TotalPages { get; set; }
-        public string UrlTemplate { get; set; }
-    }
-}
+namespace UniDocs.ViewModels;
+
+public sealed record PaginationViewModel(int CurrentPage, int TotalPages, string Action,
+    object RouteValues, string PageParameter = "page", bool IsRazorPage = false);
