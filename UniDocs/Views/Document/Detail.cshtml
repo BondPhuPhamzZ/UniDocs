@@ -5,6 +5,10 @@
 }
 
 <div class="container py-4">
+    @if (TempData["ErrorMessage"] is string formError)
+    {
+        <div class="alert alert-warning" role="alert">@formError</div>
+    }
     <div class="row g-4">
         
         @* ===== CONTENT: LEFT COLUMN ===== *@
@@ -125,7 +129,7 @@
                 @if (User.Identity!.IsAuthenticated)
                 {
                     <div class="collapse mb-3 text-start" id="reportForm">
-                        <form asp-action="Report" asp-controller="Document" method="post">
+                        <form id="reportDocumentForm" asp-action="Report" asp-controller="Document" method="post">
                             <input type="hidden" name="DocumentId" value="@Model.Id" />
                             <select name="Reason" class="form-select form-select-sm mb-2">
                                 <option>Incorrect content</option>
@@ -135,6 +139,7 @@
                             </select>
                             <button type="submit" class="btn btn-danger btn-sm w-100">Send</button>
                         </form>
+                        <div id="reportStatus" class="small mt-2" role="status"></div>
                     </div>
                 }
 

@@ -165,6 +165,7 @@
 
                         @* ===== TAB 2: Tài liệu đã lưu yêu thích ===== *@
                         <div class="tab-pane fade" id="tab-saved">
+                            <p id="savedListStatus" class="small px-4" role="status"></p>
                             <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
                                 <table class="table table-hover align-top mb-0 text-start">
                                     <thead class="table-light position-sticky top-0 shadow-sm" style="z-index: 1;">
@@ -208,8 +209,9 @@
                                                 @* Nút bỏ lưu *@
                                                 <td class="pe-4">
                                                     <form asp-controller="Document" asp-action="SaveDocument" method="post"
-                                                          class="d-inline">
+                                                          class="d-inline" data-remove-favorite>
                                                         <input type="hidden" name="documentId" value="@saved.DocumentId" />
+                                                        <input type="hidden" name="saved" value="false" />
 
                                                         <button type="submit" class="btn btn-sm btn-outline-danger"
                                                                 title="Bỏ lưu">
