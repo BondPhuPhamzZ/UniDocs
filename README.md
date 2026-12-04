@@ -72,3 +72,13 @@ dotnet test UniDocs/Tests/UniDocs.Tests.csproj
 ```
 
 Các test dùng tài liệu tổng hợp và mô phỏng phản hồi Gemini. Để kiểm tra kết nối thật sau khi cấu hình khóa, hãy tải lên PDF hai trang với một thông tin đặc trưng ở trang hai, hỏi về thông tin đó rồi đối chiếu câu trả lời và **Page 2** trong phần trích dẫn.
+
+## Đăng ký và kiểm thử VNPay Sandbox
+
+1. Chạy profile **UniDocs** với database thử và một Dev Tunnel HTTPS công khai. Giữ ứng dụng chạy trong lúc kiểm thử.
+2. Gọi `GET /Payment/Ipn` qua địa chỉ HTTPS của tunnel. Yêu cầu không có chữ ký dự kiến trả `{"RspCode":"97","Message":"Missing signature"}`. Phản hồi này xác nhận endpoint có thể nhận yêu cầu từ bên ngoài.
+3. Mở [form đăng ký merchant Sandbox](https://sandbox.vnpayment.vn/devreg/). Dùng địa chỉ HTTPS của UniDocs cho ô Website và địa chỉ đó nối với `/Payment/Ipn` cho ô IPN URL.
+4. Sau khi nhận email, lưu `VnPay:TmnCode` và `VnPay:HashSecret` trong **Manage User Secrets**. Project dùng `VS_TUNNEL_URL` do Visual Studio cung cấp để tạo địa chỉ quay lại. Có thể đặt `VnPay:PublicBaseUrl` thành URL HTTPS gốc khi muốn chỉ định địa chỉ. Trên máy chủ, tên cấu hình tương ứng là `VnPay__PublicBaseUrl`.
+5. Chạy lại app, đăng nhập tài khoản thử và chọn gói ở `/Payment/Pricing`. Dùng thẻ thử trong tài liệu VNPay. Sau khi có IPN hợp lệ, kiểm tra ngày hết hạn VIP trong hồ sơ. Trình duyệt có thể quay lại trước IPN và thấy thông báo chờ xác nhận. [Đặc tả PAY](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html) · [Thông tin thẻ test](https://sandbox.vnpayment.vn/apis/docs/gioi-thieu/)
+
+Khi khởi động, UniDocs bổ sung bảng đơn VNPay nếu database hiện tại chưa có bảng này. Tài khoản SQL chạy phần khởi tạo cần quyền tạo bảng và chỉ mục. Endpoint IPN lưu kết quả và cập nhật VIP trong cùng giao dịch SQL. Return URL hiển thị trạng thái từ database.
