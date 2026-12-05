@@ -31,7 +31,7 @@ public class CourseController(AppDbContext context) : Controller
     public async Task<IActionResult> Detail(int id, string? docQuery, int page = 1, CancellationToken token = default)
     {
         var course = await context.Courses.AsNoTracking().SingleOrDefaultAsync(c => c.Id == id, token);
-        if (course == null) return NotFound("Course could not be found.");
+        if (course == null) return NotFound();
 
         var term = LibrarySearch.Normalize(docQuery);
         var documents = context.Documents.AsNoTracking().Include(d => d.Course)

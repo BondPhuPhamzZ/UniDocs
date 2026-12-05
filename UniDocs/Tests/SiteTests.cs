@@ -20,7 +20,12 @@ public sealed class SiteTests(SiteFixture site) : IClassFixture<SiteFixture>
             Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
         }
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.Get("/uploads/anything.pdf")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await visitor.Get("/Document/Detail/999999")).StatusCode);
+        foreach (var page in new[] { "/Document/Detail/999999", "/Course/Detail/999999", "/Account/PublicProfile/999999" })
+        {
+            using var response = await visitor.Get(page);
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+            Assert.Contains("Error 404 - UniDocs", await response.Content.ReadAsStringAsync());
+        }
         Assert.Empty(Directory.GetFiles(Path.Combine(site.StorageRoot, "documents"), "*.probe"));
     }
 

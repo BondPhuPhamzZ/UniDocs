@@ -174,7 +174,7 @@ namespace UniDocs.Controllers
 
             if (document == null)
             {
-                return NotFound("The document does not exist or you do not have permission to delete it!");
+                return NotFound();
             }
 
             document.Status = Models.Enums.DocumentStatusEnum.Deleted;
@@ -268,7 +268,7 @@ namespace UniDocs.Controllers
                 .FirstOrDefaultAsync(u => u.Id == id);
             if (user == null)
             {
-                return NotFound("User not found.");
+                return NotFound();
             }
             return View(user);
         }
