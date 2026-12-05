@@ -1,0 +1,10 @@
+# Use with compose.yml: an ngrok agent replaces Caddy as the public HTTPS entry.
+# No port is opened on this machine. UNIDOCS_HOST must be the static domain reserved in ngrok.
+services:
+  proxy:
+    image: ngrok/ngrok:latest
+    command: http http://app:8080 --url=https://${UNIDOCS_HOST:?} --log=stdout
+    environment: !override
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:?}
+    ports: !reset []
+    volumes: !reset []
