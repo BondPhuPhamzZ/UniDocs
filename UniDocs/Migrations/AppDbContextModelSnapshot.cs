@@ -17,7 +17,7 @@ namespace UniDocs.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.8")
+                .HasAnnotation("ProductVersion", "8.0.25")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -43,7 +43,16 @@ namespace UniDocs.Migrations
                     b.Property<string>("Department")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("SearchText")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("CourseCode")
+                        .IsUnique();
 
                     b.ToTable("Courses");
                 });
@@ -60,6 +69,11 @@ namespace UniDocs.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("ContentHash")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
 
                     b.Property<int>("CourseId")
                         .HasColumnType("int");
@@ -80,6 +94,15 @@ namespace UniDocs.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("RemovedByAdmin")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("SearchText")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -96,9 +119,20 @@ namespace UniDocs.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CourseId");
-
                     b.HasIndex("UserId");
+
+                    b.HasIndex("Status", "UploadDate", "Id")
+                        .IsDescending(false, true, true);
+
+                    b.HasIndex("CourseId", "Status", "UploadDate", "Id")
+                        .IsDescending(false, false, true, true);
+
+                    b.HasIndex(new[] { "ContentHash" }, "IX_Documents_ContentHash")
+                        .HasFilter("[ContentHash] IS NOT NULL");
+
+                    b.HasIndex(new[] { "ContentHash" }, "UX_Documents_ContentHash_Listed")
+                        .IsUnique()
+                        .HasFilter("[ContentHash] IS NOT NULL AND [Status] <> 2");
 
                     b.ToTable("Documents");
                 });
@@ -157,7 +191,8 @@ namespace UniDocs.Migrations
 
                     b.HasIndex("DocumentId");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "DocumentId")
+                        .IsUnique();
 
                     b.ToTable("SavedDocuments");
                 });
@@ -178,7 +213,8 @@ namespace UniDocs.Migrations
 
                     b.Property<string>("Email")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
 
                     b.Property<string>("FirstName")
                         .IsRequired()
@@ -211,7 +247,55 @@ namespace UniDocs.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Email")
+                        .IsUnique();
+
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("UniDocs.Models.VnPayOrder", b =>
+                {
+                    b.Property<string>("Reference")
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<long>("AmountInMinorUnits")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("GatewayTransactionNo")
+                        .HasMaxLength(15)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(15)");
+
+                    b.Property<string>("MerchantCode")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(8)");
+
+                    b.Property<bool>("Succeeded")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("VipMonths")
+                        .HasColumnType("int");
+
+                    b.HasKey("Reference");
+
+                    b.HasIndex(new[] { "MerchantCode", "GatewayTransactionNo" }, "IX_VnPayOrders_Merchant_Transaction")
+                        .IsUnique()
+                        .HasFilter("[GatewayTransactionNo] IS NOT NULL");
+
+                    b.ToTable("VnPayOrders", "dbo");
                 });
 
             modelBuilder.Entity("UniDocs.Models.Document", b =>

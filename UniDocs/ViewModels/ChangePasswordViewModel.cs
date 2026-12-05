@@ -9,7 +9,7 @@ namespace UniDocs.ViewModels
         public string CurrentPassword { get; set; } = null!;
 
         [Required(ErrorMessage = "New Password is required.")]
-        [StringLength(100, MinimumLength = 6, ErrorMessage = "New password must be at least 6 characters.")]
+        [StringLength(72, MinimumLength = 8, ErrorMessage = "New password must be 8 to 72 characters.")]
         [DataType(DataType.Password)]
         public string NewPassword { get; set; } = null!;
 

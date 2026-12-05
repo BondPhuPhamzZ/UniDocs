@@ -8,6 +8,8 @@ using UniDocs.Models.Enums;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using System.Globalization;
+using System.Security.Cryptography;
+using Microsoft.Data.SqlClient;
 
 namespace UniDocs.Controllers
 {
@@ -59,7 +61,7 @@ namespace UniDocs.Controllers
                 {
                     UserId = userId,
                     DocumentId = documentId,
-                    SavedDate = DateTime.Now
+                    SavedDate = VietnamTime.Now
                 };
                 _context.SavedDocuments.Add(newSave);
             }
@@ -116,14 +118,7 @@ namespace UniDocs.Controllers
                     .SingleOrDefaultAsync(token);
                 if (user == null || !user.IsActive) return Forbid();
 
-                var now = DateTime.Now;
-                if (HasVipDownloads(user.VipExpirationDate, user.LastDownloadDate, user.DailyDownloadCount, now))
-                {
-                    user.DailyDownloadCount = user.LastDownloadDate?.Date == now.Date ? user.DailyDownloadCount + 1 : 1;
-                    user.LastDownloadDate = now;
-                }
-                else if (user.Credits > 0) user.Credits--;
-                else
+                if (!DownloadQuota.TryUse(user, VietnamTime.Now))
                 {
                     const string message = "You have no downloads left. Upload a document or upgrade your plan.";
                     if (Request.Headers.Accept.Any(value => value == "application/octet-stream"))
@@ -154,111 +149,118 @@ namespace UniDocs.Controllers
             }
         }
 
-        private static bool HasVipDownloads(DateTime? expiration, DateTime? lastDownload, int count, DateTime now) =>
-            expiration > now && (lastDownload?.Date != now.Date || count < 10);
-
         // Upload page
-        public async Task<IActionResult> Upload()
-        {
-            ViewBag.Courses = await _context.Courses.ToListAsync();
-            return View();
-        }
+        public Task<IActionResult> Upload() => UploadForm(new Document());
+
         // Upload
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [EnableRateLimiting(RequestLimits.Upload)]
         [RequestSizeLimit(51 * 1024 * 1024)]
-        public async Task<IActionResult> Upload([Bind("Title,Description,DocType,AcademicYear,CourseId")] Document model, IFormFile uploadedFile)
+        public async Task<IActionResult> Upload([Bind("Title,Description,DocType,AcademicYear,CourseId")] Document model, IFormFile? uploadedFile)
         {
             if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int userId))
                 return Unauthorized();
+            var token = HttpContext.RequestAborted;
             ModelState.Remove("FilePath");
-            ModelState.Remove("User");
-            ModelState.Remove("Course");
             ModelState.Remove("Description");
             ModelState.Remove("AcademicYear");
-
-            if (!ModelState.IsValid)
-            {
-                ViewBag.Courses = await _context.Courses.ToListAsync();
-                return View(model);
-            }
+            if (!ModelState.IsValid) return await UploadForm(model);
 
             if (uploadedFile == null || uploadedFile.Length == 0)
-            {
-                ModelState.AddModelError(string.Empty, "Please select a file to upload!");
-                ViewBag.Courses = await _context.Courses.ToListAsync();
-                return View(model);
-            }
-
-            var allowedExtensions = new[] { ".pdf", ".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx" };
-            var extension = Path.GetExtension(uploadedFile.FileName).ToLowerInvariant();
+                return await UploadForm(model, "Please select a file to upload!");
             if (uploadedFile.Length > 50 * 1024 * 1024)
-            {
-                ModelState.AddModelError(nameof(uploadedFile), "Please select a file of 50 MiB or less.");
-                ViewBag.Courses = await _context.Courses.ToListAsync();
-                return View(model);
-            }
+                return await UploadForm(model, "Please select a file of 50 MiB or less.");
+            var extension = Path.GetExtension(uploadedFile.FileName).ToLowerInvariant();
+            if (!UploadedFileCheck.Extensions.Contains(extension))
+                return await UploadForm(model, "Only PDF, Word, PowerPoint, Excel files are allowed!");
+            if (!ViewModels.DocumentTypes.Labels.ContainsKey(model.DocType ?? ""))
+                return await UploadForm(model, "Please select a document type from the list.");
+            if (!await _context.Courses.AnyAsync(c => c.Id == model.CourseId, token))
+                return await UploadForm(model, "Please select an existing course.");
 
-            if (!allowedExtensions.Contains(extension))
-            {
-                ModelState.AddModelError(string.Empty, "Only PDF, Word, PowerPoint, Excel files are allowed!");
-                ViewBag.Courses = await _context.Courses.ToListAsync();
-                return View(model);
-            }
-
-            if (!await _context.Courses.AnyAsync(c => c.Id == model.CourseId, HttpContext.RequestAborted))
-            {
-                ModelState.AddModelError(nameof(model.CourseId), "Please select an existing course.");
-                ViewBag.Courses = await _context.Courses.ToListAsync();
-                return View(model);
-            }
-
+            // The file stays unlisted in private storage until every check and the database commit succeed.
             var (storedPath, file) = _files.Allocate(extension);
+            bool keepFile = false;
             try
             {
-                await using var fileStream = file.Open(FileMode.CreateNew, FileAccess.Write, FileShare.None);
-                await uploadedFile.CopyToAsync(fileStream, HttpContext.RequestAborted);
-            }
-            catch
-            {
-                _files.Delete(storedPath);
-                throw;
-            }
-
-            model.FilePath = storedPath;
-            model.Description ??= string.Empty;
-            model.AcademicYear ??= string.Empty;
-            model.UploadDate = DateTime.Now;
-            model.DownloadCount = 0;
-            model.Status = Models.Enums.DocumentStatusEnum.Approved;
-
-            model.UserId = userId;
-            var token = HttpContext.RequestAborted;
-            bool commitStarted = false;
-            try
-            {
-                await using var transaction = await _context.Database.BeginTransactionAsync(token);
-                var affected = await _context.Users.Where(u => u.Id == userId && u.IsActive)
-                    .ExecuteUpdateAsync(setters => setters.SetProperty(u => u.Credits, u => u.Credits + 2), token);
-                if (affected != 1)
+                using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+                await using (var source = uploadedFile.OpenReadStream())
+                await using (var target = file.Open(FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 {
-                    _files.Delete(storedPath);
-                    return Forbid();
+                    var buffer = new byte[81920];
+                    int read;
+                    while ((read = await source.ReadAsync(buffer, token)) > 0)
+                    {
+                        hash.AppendData(buffer, 0, read);
+                        await target.WriteAsync(buffer.AsMemory(0, read), token);
+                    }
                 }
-                _context.Documents.Add(model);
-                await _context.SaveChangesAsync(token);
-                commitStarted = true;
-                await transaction.CommitAsync(token);
-            }
-            catch
-            {
-                // Keep the file if the database commit outcome is unknown.
-                if (!commitStarted) _files.Delete(storedPath);
-                throw;
-            }
-            TempData["SuccessMessage"] = "Document uploaded successfully! You earned 2 Credits.";
-            return RedirectToAction("Profile", "Account");
+                if (await Task.Run(() => UploadedFileCheck.FindProblem(file, extension), token) is { } problem)
+                    return await UploadForm(model, problem);
 
+                model.ContentHash = Convert.ToHexString(hash.GetHashAndReset());
+                model.FilePath = storedPath;
+                model.Description ??= string.Empty;
+                model.AcademicYear ??= string.Empty;
+                model.UploadDate = VietnamTime.Now;
+                model.DownloadCount = 0;
+                model.Status = DocumentStatusEnum.Approved;
+                model.UserId = userId;
+
+                await using var transaction = await _context.Database.BeginTransactionAsync(token);
+                // Serialize uploads from one account, so the daily limits hold across simultaneous requests.
+                var user = await _context.Users
+                    .FromSqlInterpolated($"SELECT * FROM dbo.Users WITH (UPDLOCK) WHERE Id = {userId}")
+                    .SingleOrDefaultAsync(token);
+                if (user == null || !user.IsActive) return Forbid();
+
+                var today = model.UploadDate.Date;
+                int uploadedToday = await _context.Documents.CountAsync(d => d.UserId == userId && d.UploadDate >= today, token);
+                if (uploadedToday >= UploadsPerDay)
+                    return await UploadForm(model, $"You can upload up to {UploadsPerDay} documents a day. Please continue tomorrow.");
+
+                var copies = await _context.Documents.Where(d => d.ContentHash == model.ContentHash)
+                    .Select(d => new { d.Status, d.RemovedByAdmin }).ToListAsync(token);
+                if (copies.Any(d => d.RemovedByAdmin))
+                    return await UploadForm(model, "An administrator removed this file earlier, so it cannot be shared again.");
+                if (copies.Any(d => d.Status != DocumentStatusEnum.Deleted))
+                    return await UploadForm(model, DuplicateFile);
+
+                // Uploading, deleting and uploading the same file again earns nothing.
+                bool rewarded = copies.Count == 0 && uploadedToday < RewardedUploadsPerDay;
+                if (rewarded) user.Credits += 2;
+                _context.Documents.Add(model);
+                try { await _context.SaveChangesAsync(token); }
+                catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+                {
+                    return await UploadForm(model, DuplicateFile); // Another account shared it at the same moment.
+                }
+
+                keepFile = true; // Keep the file if the outcome of the commit is unknown.
+                await transaction.CommitAsync(token);
+                TempData["SuccessMessage"] = rewarded
+                    ? "Document uploaded successfully! You earned 2 Credits."
+                    : copies.Count != 0
+                        ? "Document uploaded. This file was shared before, so it earned no Credits."
+                        : $"Document uploaded. Credits are earned for the first {RewardedUploadsPerDay} uploads each day.";
+                return RedirectToAction("Profile", "Account");
+            }
+            finally
+            {
+                if (!keepFile) _files.Delete(storedPath);
+            }
+        }
+
+        private const int UploadsPerDay = 20;
+        private const int RewardedUploadsPerDay = 5;
+        private const string DuplicateFile = "This file is already in the library. Search for it instead of uploading a copy.";
+
+        private async Task<IActionResult> UploadForm(Document model, string? error = null)
+        {
+            if (error != null) ModelState.AddModelError(string.Empty, error);
+            ViewBag.Courses = await _context.Courses.AsNoTracking().OrderBy(c => c.CourseName).ToListAsync();
+            return View(nameof(Upload), model);
         }
 
         // Detail page
@@ -325,7 +327,7 @@ namespace UniDocs.Controllers
                 DocumentId = model.DocumentId,
                 ReporterId = userId,
                 Reason = model.Reason.Trim(),
-                ReportDate = DateTime.Now,
+                ReportDate = VietnamTime.Now,
                 Status = ReportStatusEnum.Pending
             });
             if (document.Status == DocumentStatusEnum.Approved &&
@@ -370,7 +372,7 @@ namespace UniDocs.Controllers
 
         [AllowAnonymous]
         [HttpGet]
-        [EnableRateLimiting("study-source-image")]
+        [EnableRateLimiting(RequestLimits.StudySourceImage)]
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         [SkipStatusCodePages]
         public async Task<IActionResult> StudySourceImage(int id, string? ticket, CancellationToken token)
@@ -387,14 +389,14 @@ namespace UniDocs.Controllers
 
         [AllowAnonymous]
         [HttpGet]
-        [EnableRateLimiting("study")]
+        [EnableRateLimiting(RequestLimits.Study)]
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public Task<IActionResult> AiSummary(int id, CancellationToken token) => Study(id, "", token);
 
         [AllowAnonymous]
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [EnableRateLimiting("study")]
+        [EnableRateLimiting(RequestLimits.Study)]
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public Task<IActionResult> Ask(int id, [FromForm] string? question, CancellationToken token) =>
             Study(id, question?.Trim() ?? "", token);

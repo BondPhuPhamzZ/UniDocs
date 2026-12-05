@@ -344,3 +344,17 @@ h1, h2, h3, h4, h5, h6, .text-dark, .navbar-brand {
     box-shadow: 0 0 0 0.25rem rgba(156, 102, 68, 0.25) !important;
     border-color: var(--bs-primary) !important;
 }
+
+.avatar-initials {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background-color: var(--bs-primary);
+    color: #fff;
+    font-size: 2.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}

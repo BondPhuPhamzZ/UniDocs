@@ -37,9 +37,17 @@
                         {
                             <tr>
                                 <td class="ps-4 py-3">
-                                    <a asp-controller="Document" asp-action="Detail" asp-route-id="@item.DocumentId" class="fw-bold text-decoration-none text-primary">
-                                        @(item.Document?.Title ?? "Document not found")
-                                    </a>
+                                    @if (item.Document?.Status == UniDocs.Models.Enums.DocumentStatusEnum.Deleted)
+                                    {
+                                        <span class="fw-bold text-muted">@item.Document.Title</span>
+                                        <div class="text-muted small">Deleted</div>
+                                    }
+                                    else
+                                    {
+                                        <a asp-controller="Document" asp-action="Detail" asp-route-id="@item.DocumentId" class="fw-bold text-decoration-none text-primary">
+                                            @(item.Document?.Title ?? "Document not found")
+                                        </a>
+                                    }
                                 </td>
                                 <td class="py-3">
                                     <span class="fw-bold">@(item.Reporter?.LastName) @(item.Reporter?.FirstName)</span>
@@ -81,7 +89,7 @@
                         <tr>
                             <td colspan="6" class="text-center py-5 text-muted">
 
-                                Great! There are no pending reports.
+                                There are no reports.
                             </td>
                         </tr>
                     }
@@ -90,3 +98,5 @@
         </div>
     </div>
 </div>
+
+<partial name="_PaginationPartial" model="@(new UniDocs.ViewModels.PaginationViewModel(Model.CurrentPage, Model.TotalPages, "./Dashboard", new { }, "p", IsRazorPage: true))" />

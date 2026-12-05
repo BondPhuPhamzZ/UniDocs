@@ -16,6 +16,16 @@
     </div>
 }
 
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger" role="alert">@TempData["ErrorMessage"]</div>
+}
+
+<form method="get" class="input-group mb-3" style="max-width: 420px;">
+    <input type="search" name="q" value="@Model.Search" maxlength="120" class="form-control" aria-label="Search users" placeholder="Search by name or email" />
+    <button type="submit" class="btn btn-outline-primary">Search</button>
+</form>
+
 <div class="card border-0">
     <div class="card-body p-0">
         <div class="table-responsive" style="max-height: 60vh; overflow-y: auto;">
@@ -35,10 +45,10 @@
                     {
                         <tr>
                             <td class="ps-4 py-3 fw-bold text-muted">#@user.Id</td>
-                            <td class="py-3 fw-medium text-dark">@user.LastName @user.FirstName</td>
+                            <td class="py-3 fw-medium text-dark">@user.Name</td>
                             <td class="py-3 text-muted">@user.Email</td>
                             <td class="py-3">
-                                @(user.Documents?.Count ?? 0)
+                                @user.DocumentCount
                             </td>
                             <td class="py-3">
                                 @if (user.IsActive)
@@ -80,3 +90,5 @@
         </div>
     </div>
 </div>
+
+<partial name="_PaginationPartial" model="@(new UniDocs.ViewModels.PaginationViewModel(Model.CurrentPage, Model.TotalPages, "./Users", new { q = Model.Search }, "p", IsRazorPage: true))" />

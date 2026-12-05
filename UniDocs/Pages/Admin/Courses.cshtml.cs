@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using UniDocs.Data;
 using UniDocs.Models;
+using UniDocs.Services;
+using UniDocs.ViewModels;
 
 namespace UniDocs.Pages.Admin
 {
@@ -17,7 +19,8 @@ namespace UniDocs.Pages.Admin
             _context = context;
         }
 
-        public IList<Course> CourseList { get; set; } = new List<Course>();
+        // DocumentCount includes removed documents, because they still refer to the course.
+        public IList<CourseCardItem> CourseList { get; set; } = new List<CourseCardItem>();
 
         [BindProperty]
         public Course CourseInput { get; set; } = new Course();
@@ -32,21 +35,19 @@ namespace UniDocs.Pages.Admin
         // Course page
         public async Task OnGetAsync(int p = 1)
         {
-            CurrentPage = p;
-            var query = _context.Courses.AsQueryable();
-            int totalCourses = await query.CountAsync();
-            TotalPages = (int)Math.Ceiling(totalCourses / (double)PageSize);
+            TotalPages = LibrarySearch.PageCount(await _context.Courses.CountAsync(), PageSize);
+            CurrentPage = LibrarySearch.BoundPage(p, TotalPages);
 
-            CourseList = await query
-                .Include(c => c.Documents)
+            CourseList = await _context.Courses
                 .OrderByDescending(c => c.Id)
                 .Skip((CurrentPage - 1) * PageSize)
                 .Take(PageSize)
+                .Select(c => new CourseCardItem(c.Id, c.CourseName, c.CourseCode, c.Department, c.Documents.Count()))
                 .ToListAsync();
 
             Departments = await _context.Courses
-                .Select(c => c.Department)
-                .Where(d => !string.IsNullOrEmpty(d))
+                .Where(c => !string.IsNullOrEmpty(c.Department))
+                .Select(c => c.Department!)
                 .Distinct()
                 .ToListAsync();
         }
@@ -69,7 +70,12 @@ namespace UniDocs.Pages.Admin
                 return RedirectToPage("./Courses");
             }
 
-            _context.Courses.Add(CourseInput);
+            _context.Courses.Add(new Course
+            {
+                CourseName = CourseInput.CourseName,
+                CourseCode = CourseInput.CourseCode,
+                Department = CourseInput.Department
+            });
             await _context.SaveChangesAsync();
             TempData["SuccessMessage"] = $"Course \"{CourseInput.CourseName}\" added successfully!";
             
@@ -110,20 +116,16 @@ namespace UniDocs.Pages.Admin
         // Delete course
         public async Task<IActionResult> OnPostDeleteCourseAsync(int id)
         {
-            var course = await _context.Courses
-                .Include(c => c.Documents)
-                .FirstOrDefaultAsync(c => c.Id == id);
-
-            if (course == null) 
+            var course = await _context.Courses.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id);
+            if (course == null)
                 return NotFound();
 
-            if (course.Documents.Count > 0)
+            // Check and delete in one statement, so a document uploaded in between is never removed with the course.
+            if (await _context.Courses.Where(c => c.Id == id && !c.Documents.Any()).ExecuteDeleteAsync() == 0)
             {
                 TempData["ErrorMessage"] = "Cannot delete a course that has documents!";
                 return RedirectToPage("./Courses");
             }
-            _context.Courses.Remove(course);
-            await _context.SaveChangesAsync();
 
             TempData["SuccessMessage"] = $"Course \"{course.CourseName}\" deleted!";
             return RedirectToPage("./Courses");

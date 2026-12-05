@@ -1,5 +1,5 @@
 ﻿@{
-    ViewData["Title"] = "Lỗi " + ViewBag.ErrorCode;
+    ViewData["Title"] = "Error " + ViewBag.ErrorCode;
 }
 
 <div class="container d-flex justify-content-center align-items-center" style="min-height: 70vh;">
@@ -15,11 +15,6 @@
             @ViewBag.ErrorMessage
         </p>
 
-        @* <a asp-controller="Home" asp-action="Index" class="btn btn-primary btn-lg px-4 shadow-sm rounded-pill">
-            <i class="bi bi-house-door"></i> Quay về Trang chủ
-        </a>
-        <a href="javascript:history.back()" class="btn btn-outline-secondary btn-lg px-4 shadow-sm rounded-pill ms-2">
-            <i class="bi bi-arrow-left"></i> Trở lại
-        </a> *@
+        <a asp-controller="Home" asp-action="Index" class="btn btn-primary px-4 fw-bold">Back to Home</a>
     </div>
 </div>

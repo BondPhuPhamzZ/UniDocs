@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using UniDocs.Data;
 using UniDocs.Models;
@@ -12,7 +13,7 @@ namespace UniDocs.Controllers;
 
 [Authorize]
 public class PaymentController(AppDbContext context, IConfiguration configuration,
-    ILogger<PaymentController> logger) : Controller
+    VnPaySettlement settlement, ILogger<PaymentController> logger) : Controller
 {
     [AllowAnonymous]
     [HttpGet]
@@ -20,6 +21,7 @@ public class PaymentController(AppDbContext context, IConfiguration configuratio
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting(RequestLimits.Payment)]
     public async Task<IActionResult> CreatePayment(int planId, CancellationToken token)
     {
         var (amount, months) = planId switch
@@ -29,7 +31,7 @@ public class PaymentController(AppDbContext context, IConfiguration configuratio
             3 => (399_000L, 12),
             _ => (0L, 0)
         };
-        if (months == 0) return BadRequest("Gói cước không hợp lệ.");
+        if (months == 0) return PaymentError("Please choose one of the listed plans.");
         if (!TryUserId(out var userId)) return Challenge();
 
         var merchant = configuration["VnPay:TmnCode"];
@@ -40,7 +42,7 @@ public class PaymentController(AppDbContext context, IConfiguration configuratio
             || string.IsNullOrWhiteSpace(signingSecret)
             || !TryHttpsUrl(gateway, out var gatewayUri)
             || !TryHttpsUrl(publicBase, out var publicUri))
-            return StatusCode(503, "Payment is temporarily unavailable.");
+            return PaymentError("Payment is temporarily unavailable. Please try again later.");
 
         if (!await context.Users.AnyAsync(u => u.Id == userId && u.IsActive, token)) return Forbid();
 
@@ -50,18 +52,18 @@ public class PaymentController(AppDbContext context, IConfiguration configuratio
             UserId = userId,
             MerchantCode = merchant,
             AmountInMinorUnits = amount * 100,
-            VipMonths = months
+            VipMonths = months,
+            CreatedAtUtc = DateTime.UtcNow
         };
-        var now = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(7));
         var payment = new VnPayLibrary();
         payment.AddRequestData("vnp_Version", configuration["VnPay:Version"] ?? "2.1.0");
         payment.AddRequestData("vnp_Command", "pay");
         payment.AddRequestData("vnp_TmnCode", order.MerchantCode);
         payment.AddRequestData("vnp_Amount", order.AmountInMinorUnits.ToString(CultureInfo.InvariantCulture));
-        payment.AddRequestData("vnp_CreateDate", now.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture));
-        payment.AddRequestData("vnp_ExpireDate", now.AddMinutes(15).ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture));
+        payment.AddRequestData("vnp_CreateDate", VnPaySettlement.FormatDate(order.CreatedAtUtc.Value));
+        payment.AddRequestData("vnp_ExpireDate", VnPaySettlement.FormatDate(order.CreatedAtUtc.Value + VnPaySettlement.PaymentWindow));
         payment.AddRequestData("vnp_CurrCode", "VND");
-        payment.AddRequestData("vnp_IpAddr", HttpContext.Connection.RemoteIpAddress?.ToString() ?? "127.0.0.1");
+        payment.AddRequestData("vnp_IpAddr", ClientAddress());
         payment.AddRequestData("vnp_Locale", "vn");
         payment.AddRequestData("vnp_OrderInfo", $"Mua goi VIP {months} thang");
         payment.AddRequestData("vnp_OrderType", "other");
@@ -89,39 +91,8 @@ public class PaymentController(AppDbContext context, IConfiguration configuratio
 
         try
         {
-            await using var transaction = await context.Database.BeginTransactionAsync(token);
-            // Hold the order lock through the VIP update and commit, including retries from VNPay.
-            var order = await context.VnPayOrders
-                .FromSqlInterpolated($"SELECT * FROM dbo.VnPayOrders WITH (UPDLOCK) WHERE Reference = {notification.Reference}")
-                .SingleOrDefaultAsync(token);
-            if (order == null || order.MerchantCode != notification.MerchantCode)
-                return IpnResult("01", "Order not found");
-            if (order.AmountInMinorUnits != notification.Amount)
-                return IpnResult("04", "Invalid amount");
-            if (order.CompletedAtUtc.HasValue)
-                return IpnResult("02", "Order already confirmed");
-
-            if (notification.Succeeded)
-            {
-                if (await context.VnPayOrders.AnyAsync(o => o.MerchantCode == notification.MerchantCode
-                    && o.GatewayTransactionNo == notification.TransactionNo, token))
-                    return IpnResult("99", "Transaction already assigned");
-
-                // Two different paid orders for one user must extend the same balance in sequence.
-                var user = await context.Users
-                    .FromSqlInterpolated($"SELECT * FROM dbo.Users WITH (UPDLOCK) WHERE Id = {order.UserId}")
-                    .SingleAsync(token);
-                var now = DateTime.Now;
-                var start = user.VipExpirationDate is DateTime expiry && expiry > now ? expiry : now;
-                user.VipExpirationDate = start.AddMonths(order.VipMonths);
-                order.GatewayTransactionNo = notification.TransactionNo;
-            }
-
-            order.Succeeded = notification.Succeeded;
-            order.CompletedAtUtc = DateTime.UtcNow;
-            await context.SaveChangesAsync(token);
-            await transaction.CommitAsync(token);
-            return IpnResult("00", "Confirm Success");
+            var (code, message) = await settlement.ApplyAsync(notification, token);
+            return IpnResult(code, message);
         }
         catch (Exception ex) when (ex is DbException or DbUpdateException)
         {
@@ -155,7 +126,7 @@ public class PaymentController(AppDbContext context, IConfiguration configuratio
             return RedirectToAction(nameof(Pricing));
         }
 
-        TempData["SuccessMessage"] = "Chúc mừng bạn đã nâng cấp VIP thành công!";
+        TempData["SuccessMessage"] = "Payment confirmed. Your VIP access is active.";
         return RedirectToAction("Profile", "Account");
     }
 
@@ -196,6 +167,19 @@ public class PaymentController(AppDbContext context, IConfiguration configuratio
         return true;
     }
 
+    private RedirectToActionResult PaymentError(string message)
+    {
+        TempData["ErrorMessage"] = message;
+        return RedirectToAction(nameof(Pricing));
+    }
+
+    private string ClientAddress()
+    {
+        var address = HttpContext.Connection.RemoteIpAddress;
+        if (address is null) return "127.0.0.1";
+        return (address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address).ToString();
+    }
+
     private bool TryUserId(out int userId) =>
         int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out userId);
 
@@ -214,7 +198,4 @@ public class PaymentController(AppDbContext context, IConfiguration configuratio
 
     private JsonResult IpnResult(string code, string message) =>
         new(new { RspCode = code, Message = message }, new System.Text.Json.JsonSerializerOptions());
-
-    private readonly record struct PaymentNotification(
-        string Reference, string MerchantCode, long Amount, bool Succeeded, string TransactionNo);
 }
