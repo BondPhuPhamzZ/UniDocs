@@ -304,4 +304,82 @@
     .ud-pagination :focus-visible {
         @apply tw-outline tw-outline-2 tw-outline-offset-2 tw-outline-light-primary;
     }
+
+    .ud-library-page {
+        @apply tw-mx-auto tw-flex tw-max-w-[1440px] tw-flex-col tw-gap-gutter-lg tw-px-gutter-md tw-py-gutter-lg tw-font-body tw-text-light-on-surface lg:tw-px-gutter-xl lg:tw-py-gutter-xl;
+    }
+
+    .ud-library-heading {
+        @apply tw-flex tw-flex-wrap tw-items-end tw-justify-between tw-gap-gutter-md tw-rounded-lg tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-low tw-p-gutter-md lg:tw-p-gutter-lg;
+    }
+
+    .ud-library-heading > * {
+        @apply tw-min-w-0;
+    }
+
+    .ud-library-grid {
+        @apply tw-m-0 tw-grid tw-list-none tw-grid-cols-1 tw-gap-gutter-md tw-p-0 sm:tw-grid-cols-2 lg:tw-grid-cols-3;
+    }
+
+    .ud-course-results .ud-library-grid {
+        @apply lg:tw-grid-cols-2 xl:tw-grid-cols-3;
+    }
+
+    .ud-filter-form {
+        @apply tw-m-0 tw-flex tw-w-full tw-max-w-lg tw-items-center tw-gap-1 tw-rounded-full tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-p-1;
+    }
+
+    .ud-filter-form:focus-within {
+        @apply tw-border-light-primary;
+    }
+
+    .ud-filter-form input {
+        @apply tw-min-w-0 tw-flex-1 tw-border-0 tw-bg-transparent tw-px-3 tw-py-2 tw-text-body-md tw-text-light-on-surface placeholder:tw-text-light-on-surface-variant;
+        font-family: inherit;
+    }
+
+    .ud-course-detail {
+        @apply tw-grid tw-items-start tw-gap-gutter-lg lg:tw-grid-cols-[minmax(15rem,1fr)_minmax(0,3fr)];
+    }
+
+    .ud-course-results {
+        @apply tw-flex tw-min-w-0 tw-flex-col tw-gap-gutter-md lg:tw-col-start-2 lg:tw-row-start-1;
+    }
+
+    .ud-course-sidebar {
+        @apply tw-min-w-0 tw-rounded-md tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-p-gutter-md lg:tw-sticky lg:tw-top-24 lg:tw-col-start-1 lg:tw-row-start-1;
+    }
+
+    .ud-course-sidebar-links {
+        @apply tw-mt-3 tw-flex tw-max-h-72 tw-flex-col tw-gap-1 tw-overflow-y-auto tw-p-1 lg:tw-max-h-[min(50vh,28rem)];
+    }
+
+    .ud-course-sidebar-links a {
+        @apply tw-flex tw-min-h-10 tw-items-center tw-justify-between tw-gap-2 tw-rounded tw-px-3 tw-py-2 tw-text-body-md tw-text-light-on-surface tw-no-underline hover:tw-bg-light-surface-container-low hover:tw-text-light-primary;
+    }
+
+    .ud-course-sidebar-links a[aria-current="page"] {
+        @apply tw-bg-light-secondary-container tw-font-semibold tw-text-light-on-secondary-container;
+    }
+
+    .ud-search-feedback {
+        @apply tw-m-0 tw-break-words tw-rounded tw-bg-light-tertiary-container tw-px-3 tw-py-2 tw-text-body-md tw-text-light-on-tertiary-container;
+    }
+
+    .ud-result-nav {
+        @apply tw-flex tw-flex-wrap tw-gap-2;
+    }
+
+    .ud-result-nav a,
+    .ud-back-link {
+        @apply tw-inline-flex tw-min-h-10 tw-items-center tw-rounded-full tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-px-3 tw-font-label tw-text-label-md tw-text-light-primary tw-no-underline hover:tw-border-light-primary hover:tw-bg-light-surface-container-low hover:tw-text-light-primary;
+    }
+
+    .ud-result-heading {
+        @apply tw-mb-gutter-md tw-scroll-mt-36 tw-font-headline tw-text-headline-sm lg:tw-scroll-mt-24;
+    }
+
+    .ud-library-page :focus-visible {
+        @apply tw-outline tw-outline-2 tw-outline-offset-2 tw-outline-light-primary;
+    }
 }
