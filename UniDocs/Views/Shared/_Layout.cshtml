@@ -1,239 +1,178 @@
-<!doctype html>
-<html lang="en">
+@using System.Globalization
 @using System.Security.Claims
 @using Microsoft.EntityFrameworkCore
-@inject UniDocs.Data.AppDbContext _context
+@inject UniDocs.Data.AppDbContext Db
 @{
-    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
-    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
-    bool isVip = false;
-    if (User.Identity?.IsAuthenticated == true)
-    {
-        var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!string.IsNullOrEmpty(userIdStr))
-        {
-            var userId = int.Parse(userIdStr);
-            var now = UniDocs.Services.VietnamTime.Now;
-            isVip = await _context.Users.AnyAsync(u => u.Id == userId && u.VipExpirationDate > now);
-        }
-    }
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    var isHome = controller == "Home" && action == "Index";
+    var isError = controller == "Home" && action == "Error";
+    var isCourses = controller == "Course";
+    var isUpload = controller == "Document" && action == "Upload";
+    var isProfile = controller == "Account" && action == "Profile";
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var userId = 0;
+    var account = signedIn && !isError && int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out userId)
+        ? await Db.Users.AsNoTracking()
+            .Where(user => user.Id == userId)
+            .Select(user => new { user.FirstName, user.LastName, user.Credits, user.VipExpirationDate })
+            .SingleOrDefaultAsync()
+        : null;
+    var isVip = account?.VipExpirationDate > UniDocs.Services.VietnamTime.Now;
+    var initials = account is null ? "" : string.Concat(
+        StringInfo.GetNextTextElement(account.FirstName.Trim()),
+        StringInfo.GetNextTextElement(account.LastName.Trim())).ToUpperInvariant();
 }
-
+<!doctype html>
+<html lang="en">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
     <title>@ViewData["Title"] - UniDocs</title>
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400..700&amp;family=Inter:wght@300;400;500;600;700&amp;family=Schibsted+Grotesk:wght@400..700&amp;family=Source+Code+Pro:wght@400..600&amp;display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&amp;icon_names=admin_panel_settings,description,find_in_page,home,hourglass_top,lock,logout,person,rotate_right,school,search,toll,upload_file,warning,workspace_premium&amp;display=block" />
     <link rel="stylesheet" href="~/css/style.css" asp-append-version="true" />
-    
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        .navbar-nav .nav-link.active {
-            font-weight: 700 !important;
-            border-bottom: 2px solid var(--bs-primary);
-            color: var(--bs-primary) !important;
-        }
-    </style>
+    <link rel="stylesheet" href="~/css/unidocs.css" asp-append-version="true" />
 </head>
-<body class="d-flex flex-column min-vh-100">
-
-    <!-- ================= NAVBAR ================= -->
-    <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm sticky-top" style="z-index: 1000;">
-
-        <div class="container">
-
-            @* Hamburger menu -> mobile *@
-            <button class="btn btn-link border-0 text-dark me-2 d-lg-none p-1" type="button" data-bs-toggle="offcanvas" data-bs-target="#mainMenuOffcanvas" aria-label="Open menu" style="box-shadow: none;">
-                <i class="bi bi-list fs-2" aria-hidden="true"></i>
-            </button>
-
-            <a class="navbar-brand d-flex align-items-center text-dark" asp-controller="Home" asp-action="Index">
-                <i class="bi bi-journal-text fs-3 me-2 text-primary"></i>
-                <strong>UniDocs</strong>
+<body class="tw-flex tw-min-h-screen tw-flex-col">
+    <a href="#main-content" class="ud-skip-link">Skip to content</a>
+    <header class="ud-header">
+        <div class="ud-header-inner">
+            <a asp-controller="Home" asp-action="Index" class="ud-brand">
+                <span class="material-symbols-outlined" aria-hidden="true">description</span>
+                <span>UniDocs</span>
             </a>
 
-            <!-- Horizontal Menu (Desktop Only) -->
-            <div class="collapse navbar-collapse d-none d-lg-flex ms-4">
-                <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-3">
-                    <li class="nav-item">
-                        <a class="nav-link fw-medium @(currentController == "Home" ? "active" : "")" asp-controller="Home" asp-action="Index">Home</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link fw-medium @(currentController == "Course" ? "active" : "")" asp-controller="Course" asp-action="Index">Course</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link fw-medium @(currentController == "Document" && currentAction == "Upload" ? "active" : "")" asp-controller="Document" asp-action="Upload">Upload</a>
-                    </li>
-                </ul>
-            </div>
+            <nav class="ud-primary-nav" aria-label="Primary navigation">
+                <a asp-controller="Home" asp-action="Index" aria-current="@(isHome ? "page" : null)">Home</a>
+                <a asp-controller="Course" asp-action="Index" aria-current="@(isCourses ? "page" : null)">Courses</a>
+                <a asp-controller="Document" asp-action="Upload" aria-current="@(isUpload ? "page" : null)">Upload</a>
+            </nav>
 
-            @* ===== Phần tìm kiếm & Icons (Desktop Only) ===== *@
-            <div class="d-none d-lg-flex flex-grow-1 justify-content-end align-items-center" id="navbarContent">
-
-                @* Thanh tìm kiếm trên Navbar *@
-                <form asp-controller="Course" asp-action="Search" method="get" class="d-flex mx-auto mb-0 px-3 flex-grow-1" style="max-width: 400px;">
-                    <div class="input-group bg-light rounded-3 overflow-hidden">
-                        <input type="search" name="query" maxlength="120" value="@Context.Request.Query["query"]" aria-label="Search courses and documents" class="form-control bg-transparent shadow-none border-0 px-4" placeholder="Search courses and documents" />
-                        <button class="btn bg-transparent border-0 pe-3 text-muted shadow-none" type="submit" aria-label="Search">
-                            <i class="bi bi-search" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                </form>
-
-                @* ===== Khối các Login/ Register (bên phải) ===== *@
-                <div class="d-flex align-items-center gap-2">
-                    @if (User.Identity?.IsAuthenticated == true)
-                    {
-                        <a asp-controller="Account" asp-action="Profile" class="btn btn-light border-0 fs-5 rounded-circle p-2 d-flex align-items-center justify-content-center position-relative" style="width: 40px; height: 40px;" title="Profile">
-                            <i class="bi bi-person-circle text-primary"></i>
-                            @if(isVip)
-                            {
-                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark border border-2 border-white shadow" style="font-size: 0.55rem;">
-                                    VIP
-                                </span>
-                            }
-                        </a>
-
-                        @if (User.IsInRole("Admin"))
-                        {
-                            <a asp-page="/Admin/Dashboard" class="btn btn-light border-0 fs-5 p-2 d-flex align-items-center justify-content-center text-primary" style="width: 40px; height: 40px; border-radius: 50%;" title="Admin Dashboard">
-                                <i class="bi bi-shield-lock-fill"></i>
-                            </a>
-                        }
-
-                        <form asp-controller="Account" asp-action="Logout" method="post">
-                            <button type="submit" class="btn btn-light border-0 fs-5 rounded-circle p-2 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;" title="Logout" aria-label="Logout">
-                                <i class="bi bi-box-arrow-right text-danger" aria-hidden="true"></i>
-                            </button>
-                        </form>
-                    }
-                    else
-                    {
-                        <a asp-controller="Account" asp-action="Login" class="btn btn-outline-primary btn-sm fw-bold px-3">Login</a>
-                        <a asp-controller="Account" asp-action="Register" class="btn btn-primary btn-sm px-3">Register</a>
-                    }
-                </div>
-
-            </div>
-
-        </div>
-
-    </nav>
-
-    <!-- Offcanvas Main Menu (Mobile) -->
-    <div class="offcanvas offcanvas-start" tabindex="-1" id="mainMenuOffcanvas" style="width: 300px;">
-        <div class="offcanvas-header border-bottom">
-            <h5 class="offcanvas-title fw-bold d-flex align-items-center">
-                <i class="bi bi-journal-text fs-3 me-2 text-primary"></i> UniDocs
-            </h5>
-            <button type="button" class="btn-close shadow-none" data-bs-dismiss="offcanvas" aria-label="Close menu"></button>
-        </div>
-        <div class="offcanvas-body p-3 d-flex flex-column gap-3">
-            
-            @* Search Bar trên Mobile *@
-            <form asp-controller="Course" asp-action="Search" method="get" class="d-flex w-100">
-                <div class="input-group">
-                    <input type="search" name="query" maxlength="120" value="@Context.Request.Query["query"]" aria-label="Search courses and documents" class="form-control bg-light shadow-none border-0 rounded-start-pill px-3" placeholder="Search courses and documents" />
-                    <button class="btn btn-light bg-light border-0 rounded-end-pill text-muted" type="submit" aria-label="Search">
-                        <i class="bi bi-search" aria-hidden="true"></i>
-                    </button>
-                </div>
+            <form asp-controller="Course" asp-action="Search" method="get" class="ud-header-search" role="search">
+                <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                <input type="search" name="query" maxlength="120" value="@Context.Request.Query["query"]"
+                       aria-label="Search courses and documents" placeholder="Search courses and documents" />
+                <button type="submit" class="ud-primary-button ud-search-button" aria-label="Search courses and documents">
+                    <span class="material-symbols-outlined sm:tw-hidden" aria-hidden="true">search</span>
+                    <span class="tw-hidden sm:tw-inline">Search</span>
+                </button>
             </form>
 
-            @* Menu chính *@
-            <div class="list-group list-group-flush border-bottom pb-3">
-                <a asp-controller="Home" asp-action="Index" class="list-group-item list-group-item-action py-3 border-0 fw-medium rounded-2 mb-1 @(currentController == "Home" ? "text-primary bg-primary-subtle" : "text-dark")">
-                    Home
-                </a>
-                <a asp-controller="Course" asp-action="Index" class="list-group-item list-group-item-action py-3 border-0 fw-medium rounded-2 mb-1 @(currentController == "Course" ? "text-primary bg-primary-subtle" : "text-dark")">
-                    Course
-                </a>
-                <a asp-controller="Document" asp-action="Upload" class="list-group-item list-group-item-action py-3 border-0 fw-medium rounded-2 @(currentController == "Document" && currentAction == "Upload" ? "text-primary bg-primary-subtle" : "text-dark")">
-                    Upload
-                </a>
-            </div>
-
-            @* Menu cá nhân (Profile, Admin, Logout) *@
-            <div class="list-group list-group-flush">
-                @if (User.Identity?.IsAuthenticated == true)
+            <div class="ud-account" id="navbarContent">
+                @if (signedIn)
                 {
-                    <a asp-controller="Account" asp-action="Profile" class="list-group-item list-group-item-action py-3 border-0 fw-medium rounded-2 mb-1 text-dark d-flex align-items-center">
-                        <i class="bi bi-person-circle fs-5 me-3 text-primary"></i> Profile
-                        @if(isVip)
+                    @if (account is not null)
+                    {
+                        <span class="ud-credits">
+                            <span class="material-symbols-outlined" aria-hidden="true">toll</span>
+                            <span data-header-credit-balance aria-live="polite">@account.Credits</span>
+                            <span class="tw-sr-only sm:tw-not-sr-only">Credits</span>
+                        </span>
+                    }
+
+                    @if (isVip)
+                    {
+                        <span class="ud-vip">
+                            <span class="material-symbols-outlined" aria-hidden="true">workspace_premium</span>
+                            VIP
+                        </span>
+                    }
+
+                    <a asp-controller="Account" asp-action="Profile" class="ud-avatar" aria-label="Open profile" title="Profile">
+                        @if (initials.Length > 0)
                         {
-                            <span class="badge rounded-pill bg-warning text-dark ms-2" style="font-size: 0.65rem;">VIP</span>
+                            <span aria-hidden="true">@initials</span>
+                        }
+                        else
+                        {
+                            <span class="material-symbols-outlined" aria-hidden="true">person</span>
                         }
                     </a>
 
                     @if (User.IsInRole("Admin"))
                     {
-                        <a asp-page="/Admin/Dashboard" class="list-group-item list-group-item-action py-3 border-0 fw-medium rounded-2 mb-1 text-dark">
-                            <i class="bi bi-shield-lock-fill fs-5 me-3 text-warning"></i> Admin Dashboard
+                        <a asp-page="/Admin/Dashboard" class="ud-icon-button" aria-label="Admin Dashboard" title="Admin Dashboard">
+                            <span class="material-symbols-outlined" aria-hidden="true">admin_panel_settings</span>
                         </a>
                     }
 
-                    <form asp-controller="Account" asp-action="Logout" method="post">
-                        <button type="submit" class="list-group-item list-group-item-action py-3 border-0 fw-medium rounded-2 text-dark">
-                            <i class="bi bi-box-arrow-right fs-5 me-3 text-danger"></i> Logout
+                    <form asp-controller="Account" asp-action="Logout" method="post" class="tw-m-0">
+                        <button type="submit" class="ud-icon-button" aria-label="Logout" title="Logout">
+                            <span class="material-symbols-outlined" aria-hidden="true">logout</span>
                         </button>
                     </form>
                 }
                 else
                 {
-                    <div class="d-flex gap-2 mt-2">
-                        <a asp-controller="Account" asp-action="Login" class="btn btn-outline-primary fw-bold flex-grow-1">Login</a>
-                        <a asp-controller="Account" asp-action="Register" class="btn btn-primary fw-bold flex-grow-1">Register</a>
-                    </div>
+                    <a asp-controller="Account" asp-action="Login" class="ud-secondary-button">Login</a>
+                    <a asp-controller="Account" asp-action="Register" class="ud-primary-button">Register</a>
                 }
             </div>
-
         </div>
-    </div>
-    
-    @* Toast thông báo toàn trang *@
-    @if (TempData["SuccessMessage"] != null)
+    </header>
+
+    @if (TempData["SuccessMessage"] is string notification)
     {
-        <div class="position-fixed top-0 end-0 p-3" style="z-index: 9999">
+        <div class="position-fixed top-0 end-0 p-3" style="z-index: 1100">
             <div class="toast align-items-center text-white bg-primary border-0 show" role="alert">
                 <div class="d-flex">
                     <div class="toast-body fw-bold">
-                        <i class="bi bi-check-circle me-2"></i>@TempData["SuccessMessage"]
+                        <i class="bi bi-check-circle me-2" aria-hidden="true"></i>@notification
                     </div>
-                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Dismiss notification"></button>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto"
+                            data-bs-dismiss="toast" aria-label="Dismiss notification"></button>
                 </div>
             </div>
         </div>
     }
 
-    <!-- ================= RENDER BODY ================= -->
-    <!-- Đây là nơi phần "ruột" của các trang (như Trang chủ, Đăng nhập) sẽ được nhét vào -->
-    <main role="main">
+    <main id="main-content" tabindex="-1" class="tw-flex-1 @(isError ? "tw-grid tw-bg-light-surface" : null)">
         @RenderBody()
     </main>
 
-    <!-- ================= FOOTER ================= -->
-    <footer class="bg-white border-top text-dark py-4 mt-auto">
-        <div class="container text-center">
-            <p class="mb-1"><strong>UniDocs</strong></p>
-            <p class="small text-muted mb-0">
-                24DH111431 - Phạm Gia Phú
-            </p>
-        </div>
+    <footer class="ud-footer">
+        <p class="tw-mb-1 tw-font-headline tw-text-title-md">UniDocs</p>
+        <p class="tw-mb-0 tw-text-body-sm tw-text-light-on-surface-variant">24DH111431 - Phạm Gia Phú</p>
     </footer>
 
-    <!-- Link JS -->
+    <nav class="ud-mobile-nav" aria-label="Mobile navigation">
+        <a asp-controller="Home" asp-action="Index" aria-current="@(isHome ? "page" : null)">
+            <span class="material-symbols-outlined" aria-hidden="true">home</span>
+            Home
+        </a>
+        <a asp-controller="Course" asp-action="Index" aria-current="@(isCourses ? "page" : null)">
+            <span class="material-symbols-outlined" aria-hidden="true">school</span>
+            Courses
+        </a>
+        <a asp-controller="Document" asp-action="Upload" aria-current="@(isUpload ? "page" : null)">
+            <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
+            Upload
+        </a>
+        @if (signedIn)
+        {
+            <a asp-controller="Account" asp-action="Profile" aria-current="@(isProfile ? "page" : null)">
+                <span class="material-symbols-outlined" aria-hidden="true">person</span>
+                Profile
+            </a>
+        }
+        else
+        {
+            <a asp-controller="Account" asp-action="Login" aria-current="@(controller == "Account" && action == "Login" ? "page" : null)">
+                <span class="material-symbols-outlined" aria-hidden="true">person</span>
+                Login
+            </a>
+        }
+    </nav>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/document-covers.js" asp-append-version="true" defer></script>
-
-    <!-- Nơi chứa các script riêng của từng trang (sẽ học sau) -->
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
-

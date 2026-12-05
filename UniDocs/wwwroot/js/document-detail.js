@@ -24,6 +24,8 @@ document.querySelector('#downloadForm')?.addEventListener('submit', async event 
         const credits = response.headers.get('X-Document-Credits');
         if (!response.ok || count === null || credits === null) throw new Error();
         document.querySelector('#downloadCredits').textContent = credits;
+        const headerCredits = document.querySelector('[data-header-credit-balance]');
+        if (headerCredits) headerCredits.textContent = credits;
         const id = form.dataset.documentId;
         for (const element of document.querySelectorAll('[data-download-count]')) {
             if (element.dataset.downloadCount === id) element.textContent = count;

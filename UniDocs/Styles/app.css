@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Commissioner:wght@400..700&family=Schibsted+Grotesk:wght@400..700&family=Source+Code+Pro:wght@400..600&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -20,5 +18,170 @@
         display: inline-block;
         font-feature-settings: 'liga';
         -webkit-font-smoothing: antialiased;
+    }
+
+    .ud-header,
+    .ud-footer,
+    .ud-mobile-nav,
+    .ud-error {
+        @apply tw-font-body;
+    }
+
+    .ud-header {
+        @apply tw-sticky tw-top-0 tw-z-30 tw-border-0 tw-border-b tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-text-light-on-surface;
+    }
+
+    .ud-header-inner {
+        @apply tw-mx-auto tw-grid tw-max-w-[1440px] tw-items-center tw-gap-x-2 tw-gap-y-3 tw-px-gutter-md tw-py-3 lg:tw-gap-x-gutter-lg lg:tw-px-gutter-xl;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "brand account"
+            "search search";
+    }
+
+    @media (min-width: 64rem) {
+        .ud-header-inner {
+            grid-template-columns: auto auto minmax(0, 1fr) auto;
+            grid-template-areas: "brand links search account";
+        }
+    }
+
+    .ud-brand {
+        @apply tw-inline-flex tw-w-fit tw-items-center tw-gap-1 tw-whitespace-nowrap tw-font-display tw-text-headline-sm tw-text-light-primary tw-no-underline sm:tw-gap-2 sm:tw-text-headline-md;
+        grid-area: brand;
+    }
+
+    .ud-brand .material-symbols-outlined {
+        @apply tw-text-2xl;
+    }
+
+    .ud-primary-nav {
+        @apply tw-hidden tw-items-center tw-gap-gutter-md lg:tw-flex;
+        grid-area: links;
+    }
+
+    .ud-primary-nav a {
+        @apply tw-inline-flex tw-min-h-11 tw-items-center tw-border-0 tw-border-b-2 tw-border-solid tw-border-transparent tw-font-label tw-text-label-lg tw-text-light-on-surface-variant tw-no-underline;
+    }
+
+    .ud-primary-nav a:hover,
+    .ud-primary-nav a[aria-current="page"] {
+        @apply tw-border-light-primary tw-text-light-primary;
+    }
+
+    .ud-header-search {
+        @apply tw-mx-auto tw-my-0 tw-flex tw-min-h-11 tw-w-full tw-max-w-lg tw-items-center tw-gap-2 tw-rounded-full tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-low tw-py-1 tw-pl-3 tw-pr-1 tw-text-light-on-surface-variant;
+        grid-area: search;
+    }
+
+    .ud-header-search:focus-within {
+        @apply tw-border-light-primary;
+    }
+
+    .ud-header-search input {
+        @apply tw-min-w-0 tw-flex-1 tw-border-0 tw-bg-transparent tw-p-1 tw-text-body-md tw-text-light-on-surface placeholder:tw-text-light-on-surface-variant;
+        font-family: inherit;
+    }
+
+    .ud-account {
+        @apply tw-flex tw-items-center tw-justify-end tw-gap-1 sm:tw-gap-2;
+        grid-area: account;
+    }
+
+    .ud-primary-button,
+    .ud-secondary-button,
+    .ud-icon-button,
+    .ud-avatar {
+        @apply tw-inline-flex tw-min-h-10 tw-shrink-0 tw-items-center tw-justify-center tw-gap-1 tw-rounded-full tw-border tw-border-solid tw-border-transparent tw-px-3 tw-font-label tw-text-label-md tw-no-underline;
+    }
+
+    .ud-primary-button,
+    .ud-avatar {
+        @apply tw-bg-light-primary tw-text-light-on-primary hover:tw-bg-light-primary-container hover:tw-text-light-on-primary;
+    }
+
+    .ud-secondary-button,
+    .ud-icon-button {
+        @apply tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-text-light-primary hover:tw-bg-light-surface-container-low hover:tw-text-light-primary;
+    }
+
+    .ud-icon-button,
+    .ud-avatar {
+        @apply tw-w-9 tw-p-0 sm:tw-w-10;
+    }
+
+    .ud-header-search .ud-search-button {
+        @apply tw-min-h-9;
+    }
+
+    .ud-credits,
+    .ud-vip {
+        @apply tw-inline-flex tw-shrink-0 tw-items-center tw-gap-1 tw-whitespace-nowrap tw-rounded-full tw-px-2 tw-py-1 tw-font-label tw-text-label-md;
+    }
+
+    .ud-credits {
+        @apply tw-bg-light-secondary-container tw-text-light-on-secondary-container;
+    }
+
+    .ud-vip {
+        @apply tw-bg-vip tw-text-on-vip;
+    }
+
+    .ud-credits .material-symbols-outlined,
+    .ud-vip .material-symbols-outlined {
+        @apply tw-text-sm;
+    }
+
+    .ud-vip .material-symbols-outlined {
+        @apply tw-hidden sm:tw-inline-block;
+    }
+
+    .ud-footer {
+        @apply tw-border-0 tw-border-t tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-px-gutter-md tw-py-gutter-lg tw-text-center tw-text-light-on-surface;
+    }
+
+    .ud-mobile-nav {
+        @apply tw-sticky tw-bottom-0 tw-z-30 tw-grid tw-grid-cols-4 tw-border-0 tw-border-t tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest lg:tw-hidden;
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .ud-mobile-nav a {
+        @apply tw-flex tw-min-h-14 tw-flex-col tw-items-center tw-justify-center tw-gap-0.5 tw-border-0 tw-border-t-2 tw-border-solid tw-border-transparent tw-font-label tw-text-label-md tw-text-light-on-surface-variant tw-no-underline;
+    }
+
+    .ud-mobile-nav a:hover,
+    .ud-mobile-nav a[aria-current="page"] {
+        @apply tw-border-light-primary tw-bg-light-surface-container-low tw-text-light-primary;
+    }
+
+    .ud-header :focus-visible,
+    .ud-mobile-nav :focus-visible,
+    .ud-error :focus-visible,
+    .ud-skip-link:focus-visible {
+        @apply tw-outline tw-outline-2 tw-outline-offset-2 tw-outline-light-primary;
+    }
+
+    .ud-mobile-nav :focus-visible {
+        @apply -tw-outline-offset-4;
+    }
+
+    .ud-skip-link {
+        @apply tw-sr-only focus:tw-not-sr-only focus:tw-fixed focus:tw-left-3 focus:tw-top-3 focus:tw-z-50 focus:tw-rounded focus:tw-bg-light-primary focus:tw-p-3 focus:tw-text-light-on-primary;
+    }
+
+    .ud-error {
+        @apply tw-grid tw-min-h-[65vh] tw-place-items-center tw-bg-light-surface tw-px-gutter-md tw-py-gutter-xl;
+    }
+
+    .ud-error-card {
+        @apply tw-flex tw-w-full tw-max-w-lg tw-flex-col tw-items-center tw-gap-gutter-md tw-rounded-lg tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-p-gutter-lg tw-text-center sm:tw-p-gutter-xl;
+    }
+
+    .ud-error-icon {
+        @apply tw-grid tw-h-16 tw-w-16 tw-place-items-center tw-rounded-full tw-bg-light-surface-container-low tw-text-light-primary;
+    }
+
+    .ud-error-icon .material-symbols-outlined {
+        @apply tw-text-[32px];
     }
 }
