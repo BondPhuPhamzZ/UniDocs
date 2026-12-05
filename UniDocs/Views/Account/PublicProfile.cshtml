@@ -1,74 +1,55 @@
-﻿@model UniDocs.Models.User
+@model UniDocs.Models.User
+@using System.Globalization
 @{
     ViewData["Title"] = $"{Model.LastName} {Model.FirstName} - Profile";
+    var initials = string.Concat(StringInfo.GetNextTextElement(Model.FirstName.Trim()),
+        StringInfo.GetNextTextElement(Model.LastName.Trim())).ToUpperInvariant();
 }
 
-<div class="container py-5 flex-grow-1">
-    <div class="row">
-        @* Cột Trái: Thông tin cơ bản *@
-        <div class="col-lg-4 mb-4">
-            <div class="card border-0 shadow-sm text-center p-4 sticky-lg-top" style="top: 100px;">
-                <div class="avatar-initials shadow-sm mb-3 mx-auto" aria-hidden="true">@(Model.FirstName[..Math.Min(1, Model.FirstName.Length)])@(Model.LastName[..Math.Min(1, Model.LastName.Length)])</div>
+<div class="ud-library-page">
+    <div class="ud-profile-layout">
+        <aside class="ud-profile-summary" aria-labelledby="profile-title">
+            <div class="ud-profile-avatar" aria-hidden="true">@initials</div>
+            <h1 id="profile-title" class="tw-m-0 tw-break-words tw-font-headline tw-text-headline-md">@Model.LastName @Model.FirstName</h1>
+            @if (!string.IsNullOrWhiteSpace(Model.University))
+            {
+                <p class="tw-m-0 tw-text-body-md tw-text-light-on-surface-variant">@Model.University</p>
+            }
+            <dl class="ud-profile-stats">
+                <div><dt>Documents</dt><dd>@(Model.Documents?.Count ?? 0)</dd></div>
+                <div><dt>Downloads</dt><dd>@(Model.Documents?.Sum(document => document.DownloadCount) ?? 0)</dd></div>
+            </dl>
+        </aside>
 
-                <h3 class="fw-bold text-dark mb-1">@Model.LastName @Model.FirstName</h3>
-                <p class="text-muted small mb-3">@Model.University</p>
-
-                <div class="d-flex justify-content-center gap-4 text-center border-top pt-3 mt-2">
-                    <div>
-                        <h4 class="fw-bold text-primary mb-0">@Model.Documents?.Count()</h4>
-                        <span class="small text-muted">Documents</span>
-                    </div>
-                    <div>
-                        <h4 class="fw-bold text-primary mb-0">@(Model.Documents?.Sum(d => d.DownloadCount) ?? 0)</h4>
-                        <span class="small text-muted">Downloads</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        @* Cột Phải: Danh sách tài liệu đã đóng góp *@
-        <div class="col-lg-8">
-            <div class="card border-0 shadow-sm p-4">
-                <h5 class="fw-bold text-primary border-bottom pb-3 mb-3">
-                    Shared Documents
-                </h5>
-
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light text-muted">
-                            <tr>
-                                <th>Name</th>
-                                <th>Course</th>
-                                <th class="text-center">Downloads</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @if (Model.Documents != null && Model.Documents.Any())
-                            {
-                                foreach (var doc in Model.Documents)
-                                {
-                                    <tr>
-                                        <td>
-                                            <a asp-controller="Document" asp-action="Detail" asp-route-id="@doc.Id" class="text-decoration-none text-dark fw-bold">
-                                                @doc.Title
-                                            </a>
-                                            <div class="text-muted small">@doc.UploadDate.ToString("dd/MM/yyyy")</div>
-                                        </td>
-                                        <td><span class="fw-bold text-muted">@doc.Course?.CourseName</span></td>
-                                        <td class="text-center fw-bold text-primary">@doc.DownloadCount</td>
-                                    </tr>
-                                }
-                            }
-                            else
+        <section class="ud-profile-shelf" aria-labelledby="shared-documents">
+            <h2 id="shared-documents" class="tw-m-0 tw-p-gutter-md tw-font-headline tw-text-headline-sm">Shared Documents</h2>
+            <div class="ud-profile-table" tabindex="0" role="region" aria-label="Shared documents table">
+                <table>
+                    <thead>
+                        <tr><th scope="col">Name</th><th scope="col">Course</th><th scope="col">Downloads</th></tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Documents != null && Model.Documents.Count > 0)
+                        {
+                            foreach (var document in Model.Documents)
                             {
                                 <tr>
-                                    <td colspan="3" class="text-center py-5 text-muted">This user has not shared any documents yet.</td>
+                                    <td>
+                                        <a asp-controller="Document" asp-action="Detail" asp-route-id="@document.Id">@document.Title</a>
+                                        <div class="tw-text-body-sm tw-text-light-on-surface-variant">@document.UploadDate.ToString("dd/MM/yyyy")</div>
+                                    </td>
+                                    <td>@document.Course?.CourseName</td>
+                                    <td>@document.DownloadCount</td>
                                 </tr>
                             }
-                        </tbody>
-                    </table>
-                </div>
+                        }
+                        else
+                        {
+                            <tr><td colspan="3">This user has not shared any documents yet.</td></tr>
+                        }
+                    </tbody>
+                </table>
             </div>
-        </div>
+        </section>
     </div>
 </div>
