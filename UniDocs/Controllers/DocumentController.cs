@@ -275,12 +275,12 @@ namespace UniDocs.Controllers
 
             if (document == null)
             {
-                return NotFound("This document could not be found!");
+                return NotFound();
             }
 
             if (!CanRead(document.Status, document.UserId))
             {
-                return NotFound("This document does not exist or has been removed.");
+                return NotFound();
             }
 
             var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
