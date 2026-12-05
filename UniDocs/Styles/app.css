@@ -1,0 +1,24 @@
+@import url('https://fonts.googleapis.com/css2?family=Commissioner:wght@400..700&family=Schibsted+Grotesk:wght@400..700&family=Source+Code+Pro:wght@400..600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* When a view uses symbols, its layout loads only the names it renders. */
+@layer components {
+    .material-symbols-outlined {
+        font-family: 'Material Symbols Outlined';
+        font-weight: normal;
+        font-style: normal;
+        font-size: 1.25rem;
+        line-height: 1;
+        letter-spacing: normal;
+        text-transform: none;
+        white-space: nowrap;
+        word-wrap: normal;
+        direction: ltr;
+        display: inline-block;
+        font-feature-settings: 'liga';
+        -webkit-font-smoothing: antialiased;
+    }
+}

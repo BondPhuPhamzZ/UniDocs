@@ -16,9 +16,9 @@
             
             @* Thông tin tài liệu *@
             <div class="card border-0 shadow-sm p-4">
-                <h2 class="headline-md text-dark mb-3">
+                <h1 class="h2 headline-md text-dark mb-3">
                     @Model.Title
-                </h2>
+                </h1>
                 
                 <div class="d-flex flex-wrap gap-4 text-muted small mb-3">
                     <span>
@@ -51,7 +51,7 @@
             @* Khu vực đọc PDF *@
             <div class="card border-0 shadow-sm overflow-hidden">
                 <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center py-2">
-                    <h6 class="mb-0 fw-bold text-light">Content</h6>
+                    <h2 class="h6 mb-0 fw-bold text-light">Content</h2>
                 </div>
                 <div class="card-body p-0">
                     @if (isPdf)
@@ -66,7 +66,7 @@
                     {
                         <div class="text-center py-5">
                             <i class="bi bi-file-earmark-text display-1 text-primary mb-3"></i>
-                            <h5 class="mt-3">Preview is not supported for this format</h5>
+                            <h3 class="h5 mt-3">Preview is not supported for this format</h3>
                             <p class="text-muted">Please download the file to view its full contents.</p>
                         </div>
                     }
