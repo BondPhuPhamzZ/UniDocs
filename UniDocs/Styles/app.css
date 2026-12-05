@@ -382,4 +382,128 @@
     .ud-library-page :focus-visible {
         @apply tw-outline tw-outline-2 tw-outline-offset-2 tw-outline-light-primary;
     }
+
+    .ud-document-overview {
+        @apply tw-flex tw-flex-col tw-items-start tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-p-gutter-md lg:tw-p-gutter-lg;
+    }
+
+    .ud-document-meta {
+        @apply tw-flex tw-flex-wrap tw-items-center tw-gap-x-gutter-md tw-gap-y-1 tw-text-body-sm tw-text-light-on-surface-variant;
+    }
+
+    .ud-document-meta a {
+        @apply tw-text-light-primary tw-underline tw-underline-offset-2;
+    }
+
+    .ud-document-workspace {
+        @apply tw-grid tw-items-start tw-gap-gutter-lg lg:tw-grid-cols-[minmax(0,7fr)_minmax(0,5fr)];
+    }
+
+    .ud-document-side {
+        @apply tw-flex tw-min-w-0 tw-flex-col tw-gap-gutter-md lg:tw-col-start-2 lg:tw-row-start-1;
+    }
+
+    .ud-document-panel,
+    .ud-document-dialog {
+        @apply tw-min-w-0 tw-rounded-lg tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-font-body tw-text-light-on-surface;
+    }
+
+    .ud-document-panel {
+        @apply tw-p-gutter-md lg:tw-p-gutter-lg;
+    }
+
+    .ud-document-actions {
+        @apply tw-grid tw-grid-cols-[minmax(0,1fr)_auto_auto] tw-gap-2;
+    }
+
+    .ud-document-actions .ud-icon-button,
+    .ud-document-actions .ud-primary-button {
+        @apply tw-min-h-11;
+    }
+
+    .ud-document-actions .ud-icon-button {
+        @apply tw-w-11;
+    }
+
+    .ud-favorite-button[aria-pressed="true"] {
+        @apply tw-border-light-primary tw-bg-light-secondary-container tw-text-light-on-secondary-container;
+    }
+
+    .ud-document-status {
+        @apply tw-text-body-sm tw-text-light-on-surface-variant;
+    }
+
+    .ud-document-status:not(:empty) {
+        @apply tw-mt-2;
+    }
+
+    .ud-document-notice {
+        @apply tw-m-0 tw-rounded-md tw-bg-warning-container tw-p-gutter-md tw-text-body-md tw-text-on-warning-container;
+    }
+
+    .ud-study-panel,
+    .ud-preview-panel {
+        @apply tw-scroll-mt-36 lg:tw-scroll-mt-24;
+    }
+
+    .ud-preview-panel {
+        @apply lg:tw-col-start-1 lg:tw-row-start-1;
+    }
+
+    .ud-document-field {
+        @apply tw-box-border tw-w-full tw-rounded-md tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface tw-px-3 tw-py-2 tw-text-body-md tw-text-light-on-surface placeholder:tw-text-light-on-surface-variant;
+    }
+
+    .ud-document-dialog :focus-visible {
+        @apply tw-outline tw-outline-2 tw-outline-offset-2 tw-outline-light-primary;
+    }
+
+    .ud-study-panel button:disabled {
+        @apply tw-cursor-wait tw-bg-light-surface-container-high tw-text-light-on-surface-variant;
+    }
+
+    .ud-study-answer {
+        @apply tw-break-words tw-text-body-md tw-text-light-on-surface;
+    }
+
+    .ud-study-answer:not(:empty) {
+        @apply tw-mt-gutter-md tw-border-0 tw-border-t tw-border-solid tw-border-light-outline-variant tw-pt-gutter-md;
+    }
+
+    .ud-study-answer h3 {
+        @apply tw-font-headline tw-text-title-md;
+    }
+
+    .ud-study-answer code {
+        @apply tw-rounded-sm tw-bg-light-surface-container-low tw-px-1 tw-font-mono tw-text-light-primary;
+    }
+
+    .ud-study-sources {
+        @apply tw-mt-gutter-sm tw-rounded-md tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-low tw-p-3 tw-text-body-sm;
+    }
+
+    .ud-study-sources summary {
+        @apply tw-cursor-pointer tw-font-label tw-text-label-md tw-text-light-tertiary;
+    }
+
+    .ud-study-sources ol {
+        @apply tw-mb-0 tw-mt-2 tw-space-y-3 tw-pl-5;
+    }
+
+    .ud-page-preview,
+    .ud-preview-unavailable {
+        @apply tw-m-0 tw-rounded-md tw-bg-light-surface-container-low tw-p-gutter-md tw-text-center;
+    }
+
+    .ud-page-preview img {
+        @apply tw-mx-auto tw-block tw-h-auto tw-max-h-[75vh] tw-max-w-full tw-object-contain;
+    }
+
+    .ud-page-preview figcaption {
+        @apply tw-mt-3 tw-text-body-sm tw-text-light-on-surface-variant;
+    }
+
+    .ud-preview-unavailable > .material-symbols-outlined {
+        @apply tw-mb-2 tw-text-4xl tw-text-light-primary;
+    }
 }
