@@ -49,8 +49,8 @@
         <div class="container">
 
             @* Hamburger menu -> mobile *@
-            <button class="btn btn-link border-0 text-dark me-2 d-lg-none p-1" type="button" data-bs-toggle="offcanvas" data-bs-target="#mainMenuOffcanvas" style="box-shadow: none;">
-                <i class="bi bi-list fs-2"></i>
+            <button class="btn btn-link border-0 text-dark me-2 d-lg-none p-1" type="button" data-bs-toggle="offcanvas" data-bs-target="#mainMenuOffcanvas" aria-label="Open menu" style="box-shadow: none;">
+                <i class="bi bi-list fs-2" aria-hidden="true"></i>
             </button>
 
             <a class="navbar-brand d-flex align-items-center text-dark" asp-controller="Home" asp-action="Index">
@@ -80,8 +80,8 @@
                 <form asp-controller="Course" asp-action="Search" method="get" class="d-flex mx-auto mb-0 px-3 flex-grow-1" style="max-width: 400px;">
                     <div class="input-group bg-light rounded-3 overflow-hidden">
                         <input type="search" name="query" maxlength="120" value="@Context.Request.Query["query"]" aria-label="Search courses and documents" class="form-control bg-transparent shadow-none border-0 px-4" placeholder="Search courses and documents" />
-                        <button class="btn bg-transparent border-0 pe-3 text-muted shadow-none" type="submit">
-                            <i class="bi bi-search"></i>
+                        <button class="btn bg-transparent border-0 pe-3 text-muted shadow-none" type="submit" aria-label="Search">
+                            <i class="bi bi-search" aria-hidden="true"></i>
                         </button>
                     </div>
                 </form>
@@ -109,7 +109,7 @@
 
                         <form asp-controller="Account" asp-action="Logout" method="post">
                             <button type="submit" class="btn btn-light border-0 fs-5 rounded-circle p-2 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;" title="Logout" aria-label="Logout">
-                                <i class="bi bi-box-arrow-right text-danger"></i>
+                                <i class="bi bi-box-arrow-right text-danger" aria-hidden="true"></i>
                             </button>
                         </form>
                     }
@@ -132,7 +132,7 @@
             <h5 class="offcanvas-title fw-bold d-flex align-items-center">
                 <i class="bi bi-journal-text fs-3 me-2 text-primary"></i> UniDocs
             </h5>
-            <button type="button" class="btn-close shadow-none" data-bs-dismiss="offcanvas"></button>
+            <button type="button" class="btn-close shadow-none" data-bs-dismiss="offcanvas" aria-label="Close menu"></button>
         </div>
         <div class="offcanvas-body p-3 d-flex flex-column gap-3">
             
@@ -140,8 +140,8 @@
             <form asp-controller="Course" asp-action="Search" method="get" class="d-flex w-100">
                 <div class="input-group">
                     <input type="search" name="query" maxlength="120" value="@Context.Request.Query["query"]" aria-label="Search courses and documents" class="form-control bg-light shadow-none border-0 rounded-start-pill px-3" placeholder="Search courses and documents" />
-                    <button class="btn btn-light bg-light border-0 rounded-end-pill text-muted" type="submit">
-                        <i class="bi bi-search"></i>
+                    <button class="btn btn-light bg-light border-0 rounded-end-pill text-muted" type="submit" aria-label="Search">
+                        <i class="bi bi-search" aria-hidden="true"></i>
                     </button>
                 </div>
             </form>
@@ -205,7 +205,7 @@
                     <div class="toast-body fw-bold">
                         <i class="bi bi-check-circle me-2"></i>@TempData["SuccessMessage"]
                     </div>
-                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Dismiss notification"></button>
                 </div>
             </div>
         </div>
