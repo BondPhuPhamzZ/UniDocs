@@ -506,4 +506,88 @@
     .ud-preview-unavailable > .material-symbols-outlined {
         @apply tw-mb-2 tw-text-4xl tw-text-light-primary;
     }
+
+    .ud-form-page {
+        @apply tw-mx-auto tw-grid tw-w-full tw-place-items-start tw-justify-items-center tw-px-gutter-md tw-py-gutter-lg tw-font-body sm:tw-py-gutter-xl;
+    }
+
+    .ud-form-panel {
+        @apply tw-w-full tw-min-w-0 tw-rounded-lg tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-p-gutter-md tw-text-light-on-surface sm:tw-p-gutter-xl;
+    }
+
+    .ud-form-fields,
+    .ud-form-columns {
+        @apply tw-grid tw-min-w-0 tw-gap-gutter-md;
+    }
+
+    .ud-form-columns {
+        @apply sm:tw-grid-cols-2;
+    }
+
+    .ud-form-field {
+        @apply tw-grid tw-min-w-0 tw-gap-1;
+    }
+
+    .ud-form-field label {
+        @apply tw-font-label tw-text-label-lg;
+    }
+
+    .ud-form-field input,
+    .ud-form-field select,
+    .ud-form-field textarea {
+        @apply tw-min-h-11;
+    }
+
+    .ud-form-field textarea {
+        @apply tw-resize-y;
+    }
+
+    .ud-form-fields .ud-primary-button {
+        @apply tw-min-h-11;
+    }
+
+    .ud-form-switch {
+        @apply tw-mb-0 tw-mt-gutter-lg tw-text-center tw-text-body-md tw-text-light-on-surface-variant;
+    }
+
+    .ud-form-switch a {
+        @apply tw-font-semibold tw-text-light-primary tw-underline tw-underline-offset-2;
+    }
+
+    .ud-form-page :focus-visible {
+        @apply tw-outline tw-outline-2 tw-outline-offset-2 tw-outline-light-primary;
+    }
+
+    .ud-form-page .input-validation-error {
+        @apply tw-border-light-error;
+    }
+
+    .ud-form-page .field-validation-error {
+        @apply tw-text-body-sm tw-text-light-on-error-container;
+    }
+
+    .ud-form-page .field-validation-valid,
+    .ud-form-page .validation-summary-valid {
+        @apply tw-hidden;
+    }
+
+    .ud-form-errors.validation-summary-errors {
+        @apply tw-mb-gutter-md tw-break-words tw-rounded-md tw-bg-light-error-container tw-p-3 tw-text-body-md tw-text-light-on-error-container;
+    }
+
+    .ud-form-errors ul {
+        @apply tw-m-0 tw-pl-5;
+    }
+
+    .ud-file-picker {
+        @apply tw-gap-2 tw-rounded-md tw-border tw-border-dashed tw-border-light-outline tw-bg-light-surface-container-low tw-p-gutter-md;
+    }
+
+    .ud-file-picker .ud-document-field {
+        @apply tw-min-w-0 tw-cursor-pointer;
+    }
+
+    .ud-file-picker input::file-selector-button {
+        @apply tw-mr-2 tw-cursor-pointer tw-rounded tw-border-0 tw-bg-light-secondary-container tw-px-2 tw-py-1 tw-font-label tw-text-label-md tw-text-light-on-secondary-container;
+    }
 }
