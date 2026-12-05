@@ -184,4 +184,124 @@
     .ud-error-icon .material-symbols-outlined {
         @apply tw-text-[32px];
     }
+
+    .ud-home {
+        @apply tw-mx-auto tw-flex tw-max-w-[1440px] tw-flex-col tw-gap-gutter-lg tw-px-gutter-md tw-py-gutter-md tw-font-body tw-text-light-on-surface lg:tw-gap-gutter-xl lg:tw-px-gutter-xl lg:tw-py-gutter-xl;
+    }
+
+    .ud-home-hero {
+        @apply tw-grid tw-items-center tw-gap-gutter-lg tw-rounded-lg tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-low tw-p-gutter-md lg:tw-grid-cols-12 lg:tw-p-gutter-xl;
+    }
+
+    .ud-home-hero > div {
+        @apply lg:tw-col-span-7;
+    }
+
+    .ud-home-hero > div:only-child {
+        @apply lg:tw-col-span-12;
+    }
+
+    .ud-study-label {
+        @apply tw-mb-3 tw-inline-flex tw-items-center tw-gap-1 tw-rounded-full tw-bg-light-tertiary-container tw-px-3 tw-py-1 tw-font-label tw-text-label-md tw-text-light-on-tertiary-container;
+    }
+
+    .ud-study-label .material-symbols-outlined {
+        @apply tw-text-base;
+    }
+
+    .ud-home-shortcuts {
+        @apply tw-hidden tw-min-w-0 tw-space-y-3 tw-rounded-md tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-p-gutter-md lg:tw-col-span-5 lg:tw-block;
+    }
+
+    .ud-section-heading {
+        @apply tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-gutter-sm;
+    }
+
+    .ud-section-heading a {
+        @apply tw-font-label tw-text-label-md tw-text-light-primary tw-underline tw-underline-offset-2;
+    }
+
+    .ud-course-shortcut {
+        @apply tw-flex tw-h-full tw-flex-col tw-gap-1 tw-rounded tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface tw-p-3 tw-text-light-on-surface tw-no-underline hover:tw-border-light-primary hover:tw-text-light-primary;
+    }
+
+    .ud-home-empty {
+        @apply tw-m-0 tw-rounded-lg tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-p-gutter-lg tw-text-body-lg tw-text-light-on-surface-variant;
+    }
+
+    .ud-document-grid {
+        @apply tw-m-0 tw-grid tw-list-none tw-grid-cols-1 tw-gap-gutter-md tw-p-0 sm:tw-grid-cols-2 lg:tw-grid-cols-4;
+    }
+
+    .ud-document-card,
+    .ud-course-card {
+        @apply tw-flex tw-h-full tw-w-full tw-overflow-hidden tw-rounded-md tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-font-body tw-text-light-on-surface tw-no-underline hover:tw-border-light-primary hover:tw-text-light-on-surface;
+    }
+
+    .ud-document-card {
+        @apply tw-min-h-28 sm:tw-flex-col;
+    }
+
+    .ud-document-cover {
+        @apply tw-relative tw-grid tw-w-24 tw-shrink-0 tw-place-items-center tw-overflow-hidden tw-border-0 tw-border-r tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-low tw-text-light-primary sm:tw-h-[9.75rem] sm:tw-w-full sm:tw-border-b sm:tw-border-r-0;
+    }
+
+    .ud-document-cover .material-symbols-outlined {
+        @apply tw-text-3xl;
+    }
+
+    .ud-document-cover .document-card-image {
+        @apply tw-box-border tw-bg-light-surface-container-low tw-object-contain tw-p-2 sm:tw-p-3;
+    }
+
+    .ud-document-card-content {
+        @apply tw-flex tw-min-w-0 tw-flex-1 tw-flex-col tw-items-start tw-gap-1 tw-p-3;
+    }
+
+    .ud-document-card-content p {
+        @apply tw-w-full;
+    }
+
+    .ud-file-type {
+        @apply tw-inline-flex tw-rounded-sm tw-bg-light-secondary-container tw-px-2 tw-py-0.5 tw-font-mono tw-text-label-sm tw-text-light-on-secondary-container;
+    }
+
+    .ud-file-type-pdf {
+        @apply tw-bg-light-error-container tw-text-light-on-error-container;
+    }
+
+    .ud-download-count {
+        @apply tw-mt-auto tw-inline-flex tw-items-center tw-gap-1 tw-pt-1 tw-font-mono tw-text-label-md tw-text-light-on-surface-variant;
+    }
+
+    .ud-download-count .material-symbols-outlined {
+        @apply tw-text-base;
+    }
+
+    .ud-course-card {
+        @apply tw-flex-col tw-gap-2 tw-p-gutter-md;
+    }
+
+    .ud-course-card-icon {
+        @apply tw-grid tw-h-10 tw-w-10 tw-place-items-center tw-rounded tw-bg-light-surface-container-low tw-text-light-primary;
+    }
+
+    .ud-course-card-footer {
+        @apply tw-mt-auto tw-flex tw-items-center tw-justify-between tw-gap-gutter-sm tw-border-0 tw-border-t tw-border-solid tw-border-light-outline-variant tw-pt-3 tw-text-body-sm tw-text-light-on-surface-variant;
+    }
+
+    .ud-pagination {
+        @apply tw-flex-wrap tw-font-body tw-text-body-md tw-text-light-on-surface;
+    }
+
+    .ud-pagination a {
+        @apply tw-min-h-10 tw-rounded-full tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-px-3 tw-py-2 tw-font-label tw-text-label-md tw-text-light-primary hover:tw-border-light-primary hover:tw-bg-light-surface-container-low hover:tw-text-light-primary;
+    }
+
+    .ud-home :focus-visible,
+    .ud-document-card:focus-visible,
+    .ud-course-card:focus-visible,
+    .ud-pagination :focus-visible {
+        @apply tw-outline tw-outline-2 tw-outline-offset-2 tw-outline-light-primary;
+    }
 }
