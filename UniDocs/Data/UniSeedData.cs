@@ -10,8 +10,7 @@ namespace UniDocs.Data
         {
             var securityService = serviceProvider.GetRequiredService<UniDocs.Services.SecurityService>();
 
-            context.Database.EnsureCreated();
-            await VnPayOrderSchema.EnsureCreatedAsync(context);
+            await DatabaseUpgrade.RunAsync(context);
 
             // TK Admin 
             var settings = serviceProvider.GetRequiredService<IConfiguration>();
@@ -32,8 +31,8 @@ namespace UniDocs.Data
                 await context.Users.AddAsync(adminUser);
             }
 
-            // Course
-            if (!await context.Courses.AnyAsync(c => c.CourseCode == "IT04"))
+            // Sample courses for an empty database only. Courses removed by an administrator stay removed.
+            if (!await context.Courses.AnyAsync())
             {
                 await context.Courses.AddRangeAsync(
                     new Course { CourseCode = "IT04", CourseName = "Lập trình Web nâng cao", Department = "CNTT"},

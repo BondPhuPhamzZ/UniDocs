@@ -36,7 +36,7 @@
                     <button type="button" class="btn btn-sm btn-primary" title="Update course" data-bs-toggle="modal" data-bs-target="#editCourseModal-@course.Id">
                         <i class="bi bi-pencil"></i>
                     </button>
-                    @if (course.Documents.Count == 0)
+                    @if (course.DocumentCount == 0)
                     {
                         <form method="post" asp-page-handler="DeleteCourse" asp-route-id="@course.Id" onsubmit="return confirm('Delete this course?');">
                             <button type="submit" class="btn btn-sm btn-danger" title="Delete course">
@@ -47,11 +47,11 @@
                 </div>
 
                 <div class="card-body p-4 text-center">
-                    <h5 class="title-lg text-dark mb-1 mt-4">@course.CourseName</h5>
-                    <p class="text-muted body-md mb-3">CourseID: <span class="fw-medium">@course.CourseCode</span></p>
+                    <h5 class="title-lg text-dark mb-1 mt-4">@course.Name</h5>
+                    <p class="text-muted body-md mb-3">CourseID: <span class="fw-medium">@course.Code</span></p>
                     
                     <div class="bg-secondary-soft px-3 py-2">
-                        @course.Documents.Count docs
+                        @course.DocumentCount docs
                     </div>
                 </div>
             </div>
@@ -84,15 +84,15 @@
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label fw-bold text-muted small">Course name</label>
-                        <input type="text" asp-for="CourseInput.CourseName" class="form-control" required placeholder="E.g: Advanced Web" />
+                        <input type="text" asp-for="CourseInput.CourseName" class="form-control" maxlength="200" required placeholder="E.g: Advanced Web" />
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-bold text-muted small">CourseID</label>
-                        <input type="text" asp-for="CourseInput.CourseCode" class="form-control" required placeholder="E.g: SE104" />
+                        <input type="text" asp-for="CourseInput.CourseCode" class="form-control" maxlength="20" required placeholder="E.g: SE104" />
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-bold text-muted small">Department</label>
-                        <input type="text" asp-for="CourseInput.Department" class="form-control" list="deptList" required placeholder="E.g: Công nghệ phần mềm" />
+                        <input type="text" asp-for="CourseInput.Department" class="form-control" list="deptList" required placeholder="E.g: Software Engineering" />
                     </div>
                 </div>
                 <div class="modal-footer border-top-0 pt-0">
@@ -118,11 +118,11 @@
                     <div class="modal-body">
                         <div class="mb-3">
                             <label class="form-label fw-bold text-muted small">Course name</label>
-                            <input type="text" name="CourseInput.CourseName" class="form-control" required value="@course.CourseName" />
+                            <input type="text" name="CourseInput.CourseName" class="form-control" required value="@course.Name" maxlength="200" />
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-bold text-muted small">CourseID</label>
-                            <input type="text" name="CourseInput.CourseCode" class="form-control" required value="@course.CourseCode" />
+                            <input type="text" name="CourseInput.CourseCode" class="form-control" required value="@course.Code" maxlength="20" />
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-bold text-muted small">Department</label>

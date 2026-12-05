@@ -30,7 +30,7 @@
                             <label for="uploadedFile" class="form-label fw-bold small">Select file to upload <span class="text-danger">*</span></label>
                             <div class="border border-2 border-dashed bg-light text-center upload-dropzone">
                                 <h5 class="title-lg mb-1">Click to select file</h5>
-                                <p id="fileHelp" class="text-muted small mb-3">PDF, Word, PowerPoint or Excel, up to 50 MiB. The AI reader supports text PDFs, DOCX and PPTX up to 12 MiB.</p>
+                                <p id="fileHelp" class="text-muted small mb-3">PDF, Word, PowerPoint or Excel, up to 50 MiB. The AI reader supports PDF (including scans), DOCX and PPTX up to 12 MiB. You earn 2 Credits for each of your first 5 new documents a day.</p>
 
                                 <input type="file" id="uploadedFile" name="uploadedFile" aria-describedby="fileHelp" class="form-control" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx" required />
                             </div>
@@ -63,10 +63,10 @@
                             <div class="col-12 col-md-6">
                                 <label class="form-label fw-bold small">Document type</label>
                                 <select asp-for="DocType" class="form-select">
-                                    <option value="Đề thi / Kiểm tra">Exam / Test</option>
-                                    <option value="Bài giảng / Slide">Lecture / Slide</option>
-                                    <option value="Bài tập lớn">Assignment / Project</option>
-                                    <option value="Khác">Other</option>
+                                    @foreach (var (value, label) in UniDocs.ViewModels.DocumentTypes.Labels)
+                                    {
+                                        <option value="@value">@label</option>
+                                    }
                                 </select>
                             </div>
 

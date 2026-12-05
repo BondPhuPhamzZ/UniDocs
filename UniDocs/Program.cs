@@ -1,11 +1,10 @@
-using Microsoft.AspNetCore.Connections;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.RateLimiting;
 using UniDocs.Data;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using System.Threading.Tasks;
-using System.Globalization;
-using System.Threading.RateLimiting;
+using UniDocs.Services;
 
 namespace UniDocs
 {
@@ -29,9 +28,24 @@ namespace UniDocs
             builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
                 .AddCookie(options =>
                 {
-                    options.LoginPath = "/Account/Login"; 
-                    options.AccessDeniedPath = "/Account/Login";
+                    options.LoginPath = "/Account/Login";
+                    options.EventsType = typeof(AccountSession);
+                    options.Cookie.HttpOnly = true;
+                    options.Cookie.SameSite = SameSiteMode.Lax;
+                    // Local development runs on plain HTTP. Every other environment is served over HTTPS.
+                    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+                        ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
                 });
+            builder.Services.AddAntiforgery(options => options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest);
+            builder.Services.AddScoped<AccountSession>();
+            builder.Services.AddSingleton(TimeProvider.System);
+            builder.Services.AddSingleton<LoginThrottle>();
+
+            // These keys sign cookies and source image links. Without a persistent path, a new container signs everyone out.
+            var dataProtection = builder.Services.AddDataProtection().SetApplicationName("UniDocs");
+            if (builder.Configuration["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
+                dataProtection.PersistKeysToFileSystem(Directory.CreateDirectory(
+                    Path.GetFullPath(keysPath, builder.Environment.ContentRootPath)));
 
             builder.Services.AddControllersWithViews();
             builder.Services.AddSingleton<Services.DocumentUploadFile>();
@@ -45,27 +59,11 @@ namespace UniDocs
                 client.Timeout = TimeSpan.FromSeconds(35);
             }).RedactLoggedHeaders(new[] { "x-goog-api-key" })
               .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
-            builder.Services.AddRateLimiter(options =>
-            {
-                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-                options.OnRejected = (context, _) =>
-                {
-                    if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
-                        context.HttpContext.Response.Headers.RetryAfter = Math.Max(1, Math.Ceiling(retryAfter.TotalSeconds))
-                            .ToString(CultureInfo.InvariantCulture);
-                    return ValueTask.CompletedTask;
-                };
-                options.AddFixedWindowLimiter("study", limit =>
-                {
-                    limit.Window = TimeSpan.FromMinutes(1);
-                    limit.PermitLimit = 60;
-                });
-                options.AddFixedWindowLimiter("study-source-image", limit =>
-                {
-                    limit.Window = TimeSpan.FromMinutes(1);
-                    limit.PermitLimit = 120;
-                });
-            });
+            builder.Services.AddHttpClient(VnPaySettlement.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(20))
+                .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+            builder.Services.AddScoped<VnPaySettlement>();
+            builder.Services.AddRateLimiter(RequestLimits.Configure);
+            builder.Services.AddHealthChecks().AddCheck<ReadinessCheck>("ready");
 
             // Security Service
             builder.Services.AddSingleton<Services.SecurityService>();
@@ -75,24 +73,9 @@ namespace UniDocs
 
             var app = builder.Build();
 
-            // Seed data
-            using (var scope = app.Services.CreateScope())
-            {
-                var services = scope.ServiceProvider;
-                try
-                {
-                    var context = services.GetRequiredService<AppDbContext>();
-                    await UniSeedData.SeedAsync(context, services);
-                }
-                catch (Exception ex)
-                {
-                    var logger = services.GetRequiredService<ILogger<Program>>();
-                    logger.LogError(ex, "Đã xảy ra lỗi khi Seed Data!");
-                }
-            }
+            await PrepareDatabaseAsync(app);
 
-
-            // Middlleware
+            // Middleware
             app.UseExceptionHandler("/Home/Error");
             if (!app.Environment.IsDevelopment())
             {
@@ -100,6 +83,15 @@ namespace UniDocs
             }
             app.UseStatusCodePagesWithReExecute("/Home/Error", "?statusCode={0}");
 
+
+            app.Use(async (context, next) =>
+            {
+                var headers = context.Response.Headers;
+                headers.XContentTypeOptions = "nosniff";
+                headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+                headers.ContentSecurityPolicy = "frame-ancestors 'self'; object-src 'none'; base-uri 'self'";
+                await next(context);
+            });
 
             app.Use(async (context, next) =>
             {
@@ -129,7 +121,38 @@ namespace UniDocs
                 pattern: "{controller=Home}/{action=Index}/{id?}");
             app.MapRazorPages();
 
-            app.Run();
+            // "live" answers while the process runs. "ready" also needs the database and the file storage.
+            app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
+            app.MapHealthChecks("/health/ready");
+
+            await app.RunAsync();
+        }
+
+        private static async Task PrepareDatabaseAsync(WebApplication app)
+        {
+            var logger = app.Services.GetRequiredService<ILogger<Program>>();
+            const int attempts = 6;
+            for (int attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    using var scope = app.Services.CreateScope();
+                    await UniSeedData.SeedAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>(), scope.ServiceProvider);
+                    return;
+                }
+                catch (SqlException ex) when (attempt < attempts && ex.Number < 50000)
+                {
+                    // A database container often needs longer to start than the application.
+                    logger.LogWarning("The database is not ready (attempt {Attempt} of {Attempts}): {Reason}",
+                        attempt, attempts, ex.Message);
+                    await Task.Delay(TimeSpan.FromSeconds(5));
+                }
+                catch (Exception ex)
+                {
+                    logger.LogCritical(ex, "The database could not be prepared. UniDocs cannot start.");
+                    throw;
+                }
+            }
         }
     }
 }

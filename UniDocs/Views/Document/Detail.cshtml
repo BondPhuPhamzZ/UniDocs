@@ -28,7 +28,7 @@
                         </a>
                     </span>
                     <span><span class="fw-bold text-dark">Year: </span> @Model.AcademicYear</span>
-                    <span><span class="fw-bold text-dark">Type: </span> @Model.DocType</span>
+                    <span><span class="fw-bold text-dark">Type: </span> @UniDocs.ViewModels.DocumentTypes.Label(Model.DocType)</span>
                     <span><span class="fw-bold text-dark">Downloads: </span> <span data-download-count="@Model.Id">@Model.DownloadCount</span></span>
                 </div>
 
@@ -86,7 +86,7 @@
                     <div class="d-flex gap-2">
                         @if (User.Identity?.IsAuthenticated != true)
                         {
-                            <a asp-controller="Account" asp-action="Login" class="btn btn-primary fw-bold rounded flex-grow-1">
+                            <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Url.Action("Detail", new { id = Model.Id })" class="btn btn-primary fw-bold rounded flex-grow-1">
                                 <i class="bi bi-download me-2"></i>Download
                             </a>
                         }
@@ -113,7 +113,7 @@
                     @* Nút Báo cáo (Lá cờ) *@
                     @if (User.Identity!.IsAuthenticated)
                     {
-                        <button type="button" class="btn btn-outline-primary fw-bold rounded flex-grow-1" data-bs-toggle="collapse" data-bs-target="#reportForm" title="Báo cáo tài liệu" onclick="this.blur()">
+                        <button type="button" class="btn btn-outline-primary fw-bold rounded flex-grow-1" data-bs-toggle="collapse" data-bs-target="#reportForm" title="Report document" aria-label="Report document" onclick="this.blur()">
                             <i class="bi bi-flag-fill"></i>
                         </button>
                     }

@@ -7,9 +7,12 @@ namespace UniDocs.Services
             return BCrypt.Net.BCrypt.HashPassword(plainPassword);
         }
 
-        public bool VerifyPassword(string plainPassword, string hashedPassword)
+        // Unknown accounts are checked against this hash, so response times do not reveal which emails exist.
+        private static readonly string UnknownAccountHash = BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString());
+
+        public bool VerifyPassword(string plainPassword, string? hashedPassword)
         {
-            return BCrypt.Net.BCrypt.Verify(plainPassword, hashedPassword);
+            return BCrypt.Net.BCrypt.Verify(plainPassword, hashedPassword ?? UnknownAccountHash);
         }
     }
 }

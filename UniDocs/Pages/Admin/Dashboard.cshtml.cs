@@ -23,12 +23,19 @@ namespace UniDocs.Pages.Admin
 
         public IList<Report> Reports { get; set; } = new List<Report>();
 
-        public async Task OnGetAsync()
+        public int CurrentPage { get; set; } = 1;
+        public int TotalPages { get; set; }
+        private const int PageSize = 20;
+
+        public async Task OnGetAsync(int p = 1)
         {
-            Reports = await _context.Reports
+            TotalPages = Services.LibrarySearch.PageCount(await _context.Reports.CountAsync(), PageSize);
+            CurrentPage = Services.LibrarySearch.BoundPage(p, TotalPages);
+            Reports = await _context.Reports.AsNoTracking()
                 .Include(r => r.Document)
                 .Include(r => r.Reporter)
-                .OrderByDescending(r => r.ReportDate)
+                .OrderBy(r => r.Status).ThenByDescending(r => r.ReportDate).ThenByDescending(r => r.Id)
+                .Skip((CurrentPage - 1) * PageSize).Take(PageSize)
                 .ToListAsync();
         }
 
@@ -40,6 +47,7 @@ namespace UniDocs.Pages.Admin
                 return NotFound();
 
             document.Status = Models.Enums.DocumentStatusEnum.Deleted;
+            document.RemovedByAdmin = true;
             
             var pendingReports = await _context.Reports.Where(r => r.DocumentId == id && r.Status == Models.Enums.ReportStatusEnum.Pending).ToListAsync();
             foreach(var report in pendingReports)

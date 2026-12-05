@@ -1,29 +1,33 @@
 @model UniDocs.Models.User
 
 @{
-    ViewData["Title"] = "Trang cá nhân";
+    ViewData["Title"] = "My Profile";
 }
 
 <div class="container py-5 flex-grow-1">
+    @if (TempData["ErrorMessage"] is string profileError)
+    {
+        <div class="alert alert-danger" role="alert">@profileError</div>
+    }
     <div class="row">
 
         @* ===== TRÁI: Thông tin cá nhân ===== *@
         <div class="col-lg-4 mb-5 pb-4 mb-lg-0 pb-lg-0">
             <div class="card border-0 shadow-sm sticky-lg-top" style="top: 100px; z-index: 900;">
                 <div class="card-body text-center p-4">
-                    <img src="https://ui-avatars.com/api/?name=@(Model.FirstName)+@(Model.LastName)&background=2A4365&color=fff&size=150" class="rounded-circle shadow-sm mb-3" alt="Avatar" />
+                    <div class="avatar-initials shadow-sm mb-3 mx-auto" aria-hidden="true">@(Model.FirstName[..Math.Min(1, Model.FirstName.Length)])@(Model.LastName[..Math.Min(1, Model.LastName.Length)])</div>
 
                     <h2 class="title-lg text-dark mt-3 mb-1">@Model.LastName @Model.FirstName</h2>
                     <p class="text-muted small mb-3">@Model.Email</p>
 
                     @* VIP Badge *@
-                    @if (Model.VipExpirationDate.HasValue && Model.VipExpirationDate.Value > DateTime.Now)
+                    @if (Model.VipExpirationDate.HasValue && Model.VipExpirationDate.Value > UniDocs.Services.VietnamTime.Now)
                     {
                         <div class="mb-3 px-3">
                             <div class="bg-warning text-dark px-3 py-2 rounded-3 shadow-sm d-inline-block">
                                 <strong>VIP MEMBER</strong>
                                 <br/>
-                                <small>Expired date: @Model.VipExpirationDate.Value.ToString("dd/MM/yyyy")</small>
+                                <small>Expires: @Model.VipExpirationDate.Value.ToString("dd/MM/yyyy")</small>
                             </div>
                         </div>
                     }
@@ -111,7 +115,7 @@
                                                         <div>
                                                             @if (doc.Status == UniDocs.Models.Enums.DocumentStatusEnum.Deleted)
                                                             {
-                                                                <span class="text-decoration-none text-muted fw-bold">@doc.Title.Replace("[Đã xóa] ", "")</span>
+                                                                <span class="text-decoration-none text-muted fw-bold">@doc.Title</span>
                                                             }
                                                             else
                                                             {
@@ -134,7 +138,7 @@
                                                             @if (doc.Status == UniDocs.Models.Enums.DocumentStatusEnum.Approved)
                                                             {
                                                                 <form method="post" asp-controller="Account" asp-action="DeleteMyDocument" asp-route-id="@doc.Id" onsubmit="return confirm('Are you sure that you want to delete this document?');">
-                                                                    <button type="submit" class="btn btn-sm btn-danger" title="Xóa tài liệu">
+                                                                    <button type="submit" class="btn btn-sm btn-danger" title="Delete document" aria-label="Delete document">
                                                                         <i class="bi bi-trash"></i>
                                                                     </button>
                                                                 </form>
@@ -170,7 +174,7 @@
                                 <table class="table table-hover align-top mb-0 text-start">
                                     <thead class="table-light position-sticky top-0 shadow-sm" style="z-index: 1;">
                                     <tr>
-                                        <th class="ps-4 text-nowrap">Course name</th>
+                                        <th class="ps-4 text-nowrap">Name</th>
                                         <th class="text-nowrap">Course</th>
                                         <th class="text-nowrap">Saved date</th>
                                         <th class="pe-4 text-nowrap">Action</th>
@@ -186,14 +190,19 @@
                                                 <td class="ps-4 text-start">
                                                     <div class="d-flex align-items-start">
                                                         <div>
-                                                            <a asp-controller="Document" asp-action="Detail" asp-route-id="@saved.Document?.Id"
-                                                               class="text-decoration-none text-dark fw-bold">
-                                                                @saved.Document?.Title
-                                                            </a> <br />
-
-                                                            <div class="text-muted small">
-                                                                @saved.Document?.DownloadCount
-                                                            </div>
+                                                            @if (saved.Document?.Status == UniDocs.Models.Enums.DocumentStatusEnum.Approved)
+                                                            {
+                                                                <a asp-controller="Document" asp-action="Detail" asp-route-id="@saved.DocumentId"
+                                                                   class="text-decoration-none text-dark fw-bold">
+                                                                    @saved.Document.Title
+                                                                </a>
+                                                                <div class="text-muted small">@saved.Document.DownloadCount downloads</div>
+                                                            }
+                                                            else
+                                                            {
+                                                                <span class="text-muted fw-bold">@saved.Document?.Title</span>
+                                                                <div class="text-muted small">No longer available</div>
+                                                            }
                                                         </div>
                                                     </div>
                                                 </td>
@@ -214,8 +223,8 @@
                                                         <input type="hidden" name="saved" value="false" />
 
                                                         <button type="submit" class="btn btn-sm btn-outline-danger"
-                                                                title="Bỏ lưu">
-                                                            Unsaved
+                                                                title="Remove from favorites">
+                                                            Remove
                                                         </button>
                                                     </form>
                                                 </td>
@@ -258,16 +267,16 @@
                     <div class="row">
                         <div class="col-md-6 mb-3 text-start">
                             <label class="form-label fw-bold text-muted small">Last name</label>
-                            <input type="text" name="LastName" class="form-control" required value="@Model.LastName" placeholder="Ex: Nguyễn Văn" />
+                            <input type="text" name="LastName" class="form-control" required value="@Model.LastName" maxlength="50" placeholder="Ex: Nguyễn Văn" />
                         </div>
                         <div class="col-md-6 mb-3 text-start">
                             <label class="form-label fw-bold text-muted small">First name</label>
-                            <input type="text" name="FirstName" class="form-control" required value="@Model.FirstName" placeholder="Vd: A" />
+                            <input type="text" name="FirstName" class="form-control" required value="@Model.FirstName" maxlength="50" placeholder="Ex: An" />
                         </div>
                     </div>
                     <div class="mb-3 text-start">
                         <label class="form-label fw-bold text-muted small">University</label>
-                        <input type="text" name="University" class="form-control" value="@Model.University" placeholder="Vd: Đại học Công nghệ thông tin" />
+                        <input type="text" name="University" class="form-control" value="@Model.University" maxlength="100" placeholder="Ex: HUFLIT" />
                     </div>
                 </div>
                 <div class="modal-footer border-top-0 pt-0">
@@ -291,15 +300,15 @@
                 <div class="modal-body">
                     <div class="mb-3 text-start">
                         <label class="form-label fw-bold text-muted small">Current password</label>
-                        <input type="password" name="CurrentPassword" class="form-control" required minlength="6" />
+                        <input type="password" name="CurrentPassword" class="form-control" autocomplete="current-password" required />
                     </div>
                     <div class="mb-3 text-start">
                         <label class="form-label fw-bold text-muted small">New password</label>
-                        <input type="password" name="NewPassword" id="NewPassword" class="form-control" required minlength="6" />
+                        <input type="password" name="NewPassword" id="NewPassword" class="form-control" autocomplete="new-password" required minlength="8" maxlength="72" />
                     </div>
                     <div class="mb-3 text-start">
                         <label class="form-label fw-bold text-muted small">Confirm new password</label>
-                        <input type="password" name="ConfirmNewPassword" class="form-control" required minlength="6" />
+                        <input type="password" name="ConfirmNewPassword" class="form-control" autocomplete="new-password" required minlength="8" maxlength="72" />
                     </div>
                 </div>
                 <div class="modal-footer border-top-0 pt-0">

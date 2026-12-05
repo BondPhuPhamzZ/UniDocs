@@ -40,6 +40,13 @@ public sealed class DocumentUploadFile
         return (prefix + name, new FileInfo(Path.Combine(privateRoot, name)));
     }
 
+    public void CheckWritable()
+    {
+        var (_, file) = Allocate(".probe");
+        using var probe = new FileStream(file.FullName, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1,
+            FileOptions.DeleteOnClose);
+    }
+
     public void Delete(string storedPath)
     {
         // A legacy copy may still exist during migration.

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi">
+<html lang="en">
 @{
     var currentPage = ViewContext.RouteData.Values["page"]?.ToString();
 }
@@ -9,7 +9,7 @@
     <title>@ViewData["Title"] - UniDocs Admin</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" />
-    <link rel="stylesheet" href="~/css/style.css" />
+    <link rel="stylesheet" href="~/css/style.css" asp-append-version="true" />
     <style>
         .list-group-item.active {
             background-color: var(--bs-primary) !important;
@@ -46,7 +46,7 @@
         <div class="row">
 
            @* Tái sử dụng Sidebar quản trị *@
-            <div class="col-lg-2 mb-4">
+            <div class="col-lg-3 col-xxl-2 mb-4">
                 <div class="list-group shadow-sm flex-row flex-lg-column overflow-x-auto text-nowrap pb-2 pb-lg-0" style="scrollbar-width: thin;">
                     <a asp-page="/Admin/Dashboard" class="list-group-item list-group-item-action @(currentPage == "/Admin/Dashboard" ? "active" : "")">
                         Reported Documents
@@ -57,10 +57,13 @@
                     <a asp-page="/Admin/Courses" class="list-group-item list-group-item-action @(currentPage == "/Admin/Courses" ? "active" : "")">
                         Course Management
                     </a>
+                    <a asp-page="/Admin/Payments" class="list-group-item list-group-item-action @(currentPage == "/Admin/Payments" ? "active" : "")">
+                        VIP Payments
+                    </a>
                 </div>
             </div>
 
-            <div class="col-lg-10">
+            <div class="col-lg-9 col-xxl-10">
                 @RenderBody()
             </div>
 
@@ -70,12 +73,11 @@
     @* Footer *@
     <footer class="bg-primary text-light py-3 mt-auto">
         <div class="container text-center">
-            <p class="small text-white-50 mb-0">© 2026 UniDoc Admin Panel.</p>
+            <p class="small text-white-50 mb-0">© 2026 UniDocs Admin Panel.</p>
         </div>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/main.js"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

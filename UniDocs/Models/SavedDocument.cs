@@ -20,7 +20,7 @@ namespace UniDocs.Models
         [ForeignKey("DocumentId")]
         public Document? Document { get; set; }
 
-        public DateTime SavedDate { get; set; } = DateTime.Now;
+        public DateTime SavedDate { get; set; } = Services.VietnamTime.Now;
 
 
     }
