@@ -1,4 +1,4 @@
-﻿
+
 window.addEventListener('pageshow', () => {
     for (const count of document.querySelectorAll('[data-download-count]')) {
         try {
@@ -36,6 +36,8 @@ document.querySelector('#tab-saved')?.addEventListener('submit', async event => 
         }
         const remaining = body.rows.length;
         document.querySelector('#savedDocumentCount').textContent = '(' + remaining + ')';
+        const savedTotal = document.querySelector('[data-profile-saved-total]');
+        if (savedTotal) savedTotal.textContent = remaining;
         status.textContent = remaining ? data.message : "You haven't saved any favorite documents!";
     } catch {
         status.textContent = 'Could not remove this favorite. Please try again.';

@@ -590,4 +590,99 @@
     .ud-file-picker input::file-selector-button {
         @apply tw-mr-2 tw-cursor-pointer tw-rounded tw-border-0 tw-bg-light-secondary-container tw-px-2 tw-py-1 tw-font-label tw-text-label-md tw-text-light-on-secondary-container;
     }
+
+    .ud-profile-layout {
+        @apply tw-grid tw-items-start tw-gap-gutter-lg lg:tw-grid-cols-[minmax(16rem,1fr)_minmax(0,2.2fr)];
+    }
+
+    .ud-profile-summary,
+    .ud-profile-shelf,
+    .ud-plan {
+        @apply tw-min-w-0 tw-rounded-lg tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest;
+    }
+
+    .ud-profile-summary {
+        @apply tw-flex tw-flex-col tw-items-center tw-gap-3 tw-p-gutter-md tw-text-center lg:tw-p-gutter-lg;
+    }
+
+    .ud-profile-avatar {
+        @apply tw-grid tw-h-16 tw-w-16 tw-place-items-center tw-rounded-full tw-bg-light-secondary-container tw-font-headline tw-text-headline-md tw-text-light-on-secondary-container;
+    }
+
+    .ud-profile-stats {
+        @apply tw-mb-0 tw-mt-2 tw-flex tw-w-full tw-justify-evenly tw-gap-2 tw-border-0 tw-border-t tw-border-solid tw-border-light-outline-variant tw-pt-3;
+    }
+
+    .ud-profile-stats dt {
+        @apply tw-text-label-md tw-text-light-on-surface-variant;
+    }
+
+    .ud-profile-stats dd {
+        @apply tw-m-0 tw-font-mono tw-text-title-lg tw-text-light-primary;
+    }
+
+    .ud-profile-actions {
+        @apply tw-mt-2 tw-grid tw-w-full tw-gap-2;
+    }
+
+    .ud-profile-shelf .ud-profile-tabs {
+        @apply tw-m-0 tw-flex tw-items-center tw-gap-1 tw-border-0 tw-border-b tw-border-solid tw-border-light-outline-variant tw-px-3 tw-pt-2;
+    }
+
+    .ud-profile-tabs .nav-link {
+        @apply tw-m-0 tw-min-h-11 tw-rounded-none tw-border-0 tw-border-b-2 tw-border-solid tw-border-transparent tw-bg-transparent tw-px-3 tw-font-label tw-text-label-lg tw-text-light-on-surface-variant;
+    }
+
+    .ud-profile-tabs .nav-link.active {
+        @apply tw-border-light-primary tw-bg-transparent tw-text-light-primary;
+    }
+
+    .ud-profile-table {
+        @apply tw-max-w-full tw-overflow-auto tw-text-body-md;
+    }
+
+    .ud-profile-table table {
+        @apply tw-w-full tw-min-w-[30rem] tw-border-collapse tw-text-left;
+    }
+
+    .ud-profile-table th,
+    .ud-profile-table td {
+        @apply tw-border-0 tw-border-b tw-border-solid tw-border-light-outline-variant tw-px-3 tw-py-3 tw-align-top;
+    }
+
+    .ud-profile-table th {
+        @apply tw-whitespace-nowrap tw-bg-light-surface-container-low tw-font-label tw-text-label-md tw-text-light-on-surface-variant;
+    }
+
+    .ud-profile-table a {
+        @apply tw-font-semibold tw-text-light-primary tw-underline tw-underline-offset-2;
+    }
+
+    .ud-profile-table tbody tr:last-child td {
+        @apply tw-border-b-0;
+    }
+
+    .ud-profile-feedback {
+        @apply tw-m-0 tw-text-body-sm;
+    }
+
+    .ud-profile-feedback:not(:empty) {
+        @apply tw-p-3;
+    }
+
+    .ud-plan-grid {
+        @apply tw-grid tw-items-stretch tw-gap-gutter-md md:tw-grid-cols-3;
+    }
+
+    .ud-plan {
+        @apply tw-flex tw-flex-col tw-gap-2 tw-p-gutter-md lg:tw-p-gutter-lg;
+    }
+
+    .ud-plan-emphasis {
+        @apply tw-border-light-primary;
+    }
+
+    .ud-plan button:disabled {
+        @apply tw-cursor-not-allowed tw-border-light-outline-variant tw-bg-light-surface-container-high tw-text-light-on-surface-variant;
+    }
 }
