@@ -16,7 +16,9 @@ document.querySelector('#downloadForm')?.addEventListener('submit', async event 
         }
         if (response.status === 409) {
             status.textContent = 'You have no downloads left.';
-            bootstrap.Modal.getOrCreateInstance(document.querySelector('#outOfCreditsModal')).show();
+            const modal = document.querySelector('#outOfCreditsModal');
+            modal.addEventListener('hidden.bs.modal', () => button.focus(), { once: true });
+            bootstrap.Modal.getOrCreateInstance(modal).show();
             return;
         }
 
@@ -95,7 +97,7 @@ document.querySelector('#favoriteForm').addEventListener('submit', async event =
         const data = await response.json();
         form.elements.saved.value = String(!data.saved);
         button.setAttribute('aria-pressed', String(data.saved));
-        button.querySelector('i').className = data.saved ? 'bi bi-heart-fill' : 'bi bi-heart';
+        button.querySelector('[data-favorite-icon]').textContent = data.saved ? 'bookmark_added' : 'bookmark';
         status.textContent = data.message;
     } catch {
         status.textContent = 'Could not confirm your favorites. Please try again.';
