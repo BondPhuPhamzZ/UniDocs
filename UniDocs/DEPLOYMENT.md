@@ -71,6 +71,41 @@ OCR mặc định ưu tiên tiếng Việt với `vie+eng`. Dùng `PdfTools__Ocr
 để đặt thứ tự khác nếu bộ tài liệu triển khai chủ yếu dùng ngôn ngữ khác.
 Sau khi triển khai, thử ảnh bìa từ PDF có chữ và Read with AI từ PDF scan tiếng Việt.
 
+## Triển khai một máy chủ bằng Docker Compose
+
+Các cấu hình nằm ở [deploy/](../deploy/). Tạo tệp môi trường từ mẫu
+`unidocs.env.example` và lưu bên ngoài repository. Đặt `UNIDOCS_VERSION` theo
+tag của image, `COMPOSE_FILE` trỏ tới cấu hình và `COMPOSE_ENV_FILES` trỏ tới
+tệp môi trường. Giữ tệp môi trường cũ khi tái sử dụng volume SQL Server.
+
+Từ thư mục giải pháp, chạy `docker compose config -q`, build image theo
+Dockerfile ở trên với tag khớp `UNIDOCS_VERSION`, rồi khởi động theo thứ tự:
+
+```powershell
+docker compose up -d --wait db
+docker compose exec -T db /opt/mssql-tools18/bin/sqlcmd -C -b -S localhost -U sa -i /unidocs/create-database.sql
+docker compose up -d --wait
+docker compose ps
+```
+
+Cấu hình gốc dùng Caddy cho HTTPS cục bộ. Khi chạy công khai trên máy Windows,
+dùng project Compose và tệp môi trường riêng. Ghép cấu hình gốc với đúng một
+trong hai tệp `compose.cloudflare.yml` hoặc `compose.ngrok.yml`. Kiểm tra lại
+cú pháp, địa chỉ HTTPS công khai và `/health/ready` trước khi nhận lưu lượng.
+
+Trước khi cập nhật, ghi lại phiên bản cũ, dừng proxy để ngừng nhận yêu cầu mới
+và chạy `deploy/backup.sh` với thư mục sao lưu riêng. Trên Windows, chạy bằng
+Git Bash với `MSYS_NO_PATHCONV=1`. Kiểm `SHA256SUMS` và định kỳ chạy
+`deploy/sql/restore-test.sql` trong SQL Server để so sánh dữ liệu phục hồi.
+Sau khi sao lưu, đặt phiên bản image mới, chạy `docker compose up -d --wait`
+và kiểm tra readiness cùng một tài liệu đã có.
+
+Để khôi phục, dừng proxy và ứng dụng. Kiểm mã băm, phục hồi database từ
+`UniDocs.bak`, chạy lại `create-database.sql` để gắn quyền truy cập và phục
+hồi cả tài liệu lẫn khóa Data Protection từ `files.tar` của cùng bản sao.
+Khởi động đúng phiên bản tương thích và xác nhận có thể đăng nhập, xem tài
+liệu. Việc phục hồi ghi đè cần được duyệt và phải có bản sao dữ liệu hiện tại.
+
 ## VNPay trên staging
 
 Xác nhận website của merchant Sandbox đã được VNPay phê duyệt và
