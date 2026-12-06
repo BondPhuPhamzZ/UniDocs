@@ -1,6 +1,9 @@
 using System.Net;
 using System.Text.Json;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using UniDocs.Models;
 using UniDocs.Models.Enums;
 using UniDocs.Services;
@@ -308,6 +311,40 @@ public sealed class SiteTests(SiteFixture site) : IClassFixture<SiteFixture>
         int report = await site.Db(db => db.Reports.Where(r => r.DocumentId == id).Select(r => r.Id).FirstAsync());
         await admin.Post($"/Admin/Dashboard?handler=DismissReport&id={report}", [], "/Admin/Dashboard");
         Assert.Equal(HttpStatusCode.OK, (await site.NewBrowser().Get($"/Document/Detail/{id}")).StatusCode);
+    }
+
+    [SqlFact]
+    public async Task PricingShowsPaymentAvailability()
+    {
+        const string unavailable = "Payment is temporarily unavailable";
+        using var unconfiguredSite = site.WithWebHostBuilder(builder =>
+            builder.ConfigureAppConfiguration((_, configuration) =>
+                configuration.AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["VnPay:TmnCode"] = "",
+                    ["VnPay:HashSecret"] = ""
+                })));
+        var options = new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+            AllowAutoRedirect = false
+        };
+        using var configured = site.CreateClient(options);
+        using var unconfigured = unconfiguredSite.CreateClient(options);
+
+        foreach (var (client, available) in new[] { (configured, true), (unconfigured, false) })
+        {
+            var html = await client.GetStringAsync("/Payment/Pricing");
+            if (available)
+                Assert.DoesNotContain(unavailable, html);
+            else
+                Assert.Contains(unavailable, html);
+
+            var buttons = Regex.Matches(html, @"<button\b(?<attributes>[^>]*)>\s*Buy Now\s*</button>");
+            Assert.Equal(3, buttons.Count);
+            Assert.All(buttons, button =>
+                Assert.Equal(!available, Regex.IsMatch(button.Groups["attributes"].Value, @"\sdisabled(?=\s|=|$)")));
+        }
     }
 
     [SqlFact]
