@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using UniDocs.Data;
 using UniDocs.Models;
@@ -94,7 +95,19 @@ public sealed class VnPaySettlement(AppDbContext db, IConfiguration configuratio
         var code = Field(reply, "vnp_ResponseCode");
         if (!HasValidSignature(reply, secret))
         {
-            logger.LogWarning("VNPay query for order {Reference} returned code {Code} without a valid signature", reference, code);
+            var errorCode = code.Length == 2 && code.All(char.IsAsciiDigit) ? code : "unknown";
+            var errorMessage = CleanDiagnosticText(Field(reply, "vnp_Message"), secret, 200);
+            var fields = string.Join(", ", reply.EnumerateObject().Select(field => field.Name));
+            logger.LogWarning(
+                "VNPay query for order {ReferencePrefix} returned an unverified response. Code: {Code}. Provider message: {ProviderMessage}. Response fields: {ResponseFields}. Has SecureHash: {HasSecureHash}.",
+                reference[..Math.Min(reference.Length, 6)], errorCode, errorMessage,
+                CleanDiagnosticText(fields, secret, 1200), reply.TryGetProperty("vnp_SecureHash", out _));
+            if (code != "00")
+            {
+                var detail = string.IsNullOrWhiteSpace(errorMessage) ? "No message provided" : errorMessage;
+                return $"VNPay could not answer this check (code {errorCode}: {detail}). The order was not changed.";
+            }
+
             return "VNPay returned a result that could not be verified. The order was not changed.";
         }
         // Keep the order open, because a wrong lookup must not block a late IPN for a real payment.
@@ -163,6 +176,15 @@ public sealed class VnPaySettlement(AppDbContext db, IConfiguration configuratio
         CryptographicOperations.FixedTimeEquals(
             Encoding.ASCII.GetBytes(SignReply(name => Field(reply, name), secret)),
             Encoding.ASCII.GetBytes(Field(reply, "vnp_SecureHash").ToLowerInvariant()));
+
+    private static string CleanDiagnosticText(string value, string secret, int maxLength)
+    {
+        var singleLine = string.Concat(value.Where(c => !char.IsControl(c) && c is not ('\u2028' or '\u2029')));
+        // A provider error can echo the request's credentials in otherwise diagnostic text.
+        var redacted = singleLine.Replace(secret, "[redacted]", StringComparison.Ordinal);
+        redacted = Regex.Replace(redacted, "[0-9a-fA-F]{128,}", "[redacted]");
+        return redacted[..Math.Min(redacted.Length, maxLength)];
+    }
 
     private static string Field(JsonElement json, string name) =>
         json.TryGetProperty(name, out var value) ? value.ValueKind switch
