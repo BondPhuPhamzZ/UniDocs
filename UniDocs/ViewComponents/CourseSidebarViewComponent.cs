@@ -16,10 +16,12 @@ namespace UniDocs.ViewComponents
         public async Task<IViewComponentResult> InvokeAsync()
         {
             var courses = await _context.Courses
-                .Include(c => c.Documents.Where(d => d.Status == Models.Enums.DocumentStatusEnum.Approved))
+                .AsNoTracking().OrderBy(c => c.CourseName).ThenBy(c => c.Id)
+                .Select(c => new ViewModels.CourseSidebarItem(c.Id, c.CourseName,
+                    c.Documents.Count(d => d.Status == Models.Enums.DocumentStatusEnum.Approved)))
                 .ToListAsync();
 
-            return View(courses);
+            return View("~/Views/Shared/Components/CourseSideBar/Default.cshtml", courses);
         }
 
     }

@@ -58,27 +58,21 @@ namespace UniDocs.Services
 
         public bool ValidateSignature(string inputHash, string secretKey)
         {
+            if (inputHash.Length != 128 || !inputHash.All(Uri.IsHexDigit))
+                return false;
+
             var rspRaw = GetResponseData();
             var myChecksum = Utils.HmacSHA512(secretKey, rspRaw);
-            return myChecksum.Equals(inputHash, StringComparison.InvariantCultureIgnoreCase);
+            return CryptographicOperations.FixedTimeEquals(
+                Convert.FromHexString(myChecksum), Convert.FromHexString(inputHash));
         }
 
         private string GetResponseData()
         {
             var data = new StringBuilder();
-            if (_responseData.ContainsKey("vnp_SecureHashType"))
-            {
-                _responseData.Remove("vnp_SecureHashType");
-            }
-
-            if (_responseData.ContainsKey("vnp_SecureHash"))
-            {
-                _responseData.Remove("vnp_SecureHash");
-            }
-
             foreach (var kv in _responseData)
             {
-                if (!string.IsNullOrEmpty(kv.Value))
+                if (kv.Key is not ("vnp_SecureHashType" or "vnp_SecureHash") && !string.IsNullOrEmpty(kv.Value))
                 {
                     data.Append(WebUtility.UrlEncode(kv.Key) + "=" + WebUtility.UrlEncode(kv.Value) + "&");
                 }
@@ -95,7 +89,7 @@ namespace UniDocs.Services
 
     public class VnPayCompare : IComparer<string>
     {
-        public int Compare(string x, string y)
+        public int Compare(string? x, string? y)
         {
             if (x == y) return 0;
             if (x == null) return -1;

@@ -1,183 +1,176 @@
 @model UniDocs.Models.Document
 @{
     ViewData["Title"] = Model.Title;
+    var isPdf = Model.FilePath.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase);
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var isSaved = ViewBag.IsSaved == true;
+    var canStudy = Model.Status != UniDocs.Models.Enums.DocumentStatusEnum.Deleted;
 }
 
-<div class="container py-4">
-    <div class="row g-4">
-        
-        @* ===== CONTENT: LEFT COLUMN ===== *@
-        <div class="col-12 col-lg-8 d-flex flex-column gap-4">
-            
-            @* Thông tin tài liệu *@
-            <div class="card border-0 shadow-sm p-4">
-                <h2 class="headline-md text-dark mb-3">
-                    @Model.Title
-                </h2>
-                
-                <div class="d-flex flex-wrap gap-4 text-muted small mb-3">
-                    <span>
-                        <span class="fw-bold text-dark">Course: </span>
-                        <a asp-controller="Course" asp-action="Detail" asp-route-id="@Model.CourseId" class="text-decoration-underline text-primary fw-bold">
-                            @Model.Course?.CourseName
-                        </a>
-                    </span>
-                    <span><span class="fw-bold text-dark">Year: </span> @Model.AcademicYear</span>
-                    <span><span class="fw-bold text-dark">Type: </span> @Model.DocType</span>
-                </div>
+<div class="ud-library-page tw-gap-gutter-md lg:tw-gap-gutter-lg">
+    @if (TempData["ErrorMessage"] is string formError)
+    {
+        <p class="ud-document-notice" role="alert">@formError</p>
+    }
 
-                <div class="small text-muted">
-                    <span>
-                        <span class="fw-bold text-dark">User: </span>
-                        <a asp-controller="Account" asp-action="PublicProfile" asp-route-id="@Model.UserId" class="text-decoration-underline text-primary fw-bold">
-                            @Model.User?.LastName @Model.User?.FirstName
-                        </a> <br />
-                    </span>
-                    Upload date: @Model.UploadDate.ToString("dd/MM/yyyy")
-                </div>
+    <header class="ud-document-overview">
+        <a asp-controller="Course" asp-action="Detail" asp-route-id="@Model.CourseId" class="ud-back-link">
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+            @Model.Course?.CourseName
+        </a>
+        <div class="ud-document-meta">
+            <span class="ud-file-type @(isPdf ? "ud-file-type-pdf" : null)">@System.IO.Path.GetExtension(Model.FilePath).TrimStart('.').ToUpperInvariant()</span>
+            <span>@UniDocs.ViewModels.DocumentTypes.Label(Model.DocType)</span>
+            @if (!string.IsNullOrWhiteSpace(Model.AcademicYear))
+            {
+                <span>@Model.AcademicYear</span>
+            }
+            <span><span data-download-count="@Model.Id">@Model.DownloadCount</span> downloads</span>
+        </div>
+        <h1 class="tw-m-0 tw-break-words tw-font-headline tw-text-display-lg-mobile tw-text-balance lg:tw-text-headline-lg">@Model.Title</h1>
+        <div class="ud-document-meta">
+            <span>
+                Uploaded by
+                <a asp-controller="Account" asp-action="PublicProfile" asp-route-id="@Model.UserId">
+                    @Model.User?.LastName @Model.User?.FirstName
+                </a>
+            </span>
+            <time datetime="@Model.UploadDate.ToString("yyyy-MM-dd")">@Model.UploadDate.ToString("dd/MM/yyyy")</time>
+        </div>
+        @if (!string.IsNullOrEmpty(Model.Description))
+        {
+            <p class="tw-m-0 tw-max-w-prose tw-break-words tw-text-body-md tw-text-light-on-surface-variant">@Model.Description</p>
+        }
+    </header>
 
-                @if (!string.IsNullOrEmpty(Model.Description))
-                {
-                    <p class="mt-3 small mb-0 text-dark border-start border-3 border-primary ps-2">@Model.Description</p>
-                }
-            </div>
-
-            @* Khu vực đọc PDF *@
-            <div class="card border-0 shadow-sm overflow-hidden">
-                <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center py-2">
-                    <h6 class="mb-0 fw-bold text-light">Content</h6>
-                    <a href="@Model.FilePath" target="_blank" class="btn btn-sm btn-outline-light rounded-pill px-3">
-                        Full screen
-                    </a>
-                </div>
-                <div class="card-body p-0">
-                    @if (Model.Status == UniDocs.Models.Enums.DocumentStatusEnum.Deleted)
+    <div class="ud-document-workspace">
+        <div class="ud-document-side">
+            <section class="ud-document-panel" aria-label="Document actions">
+                <div class="ud-document-actions">
+                    @if (!signedIn)
                     {
-                        <div class="text-center py-5 text-muted">
-                            <i class="bi bi-file-earmark-x display-4"></i>
-                            <h5 class="mt-3">The document has been removed!</h5>
-                            <p>The physical file of this document has been deleted from the server!</p>
-                        </div>
+                        <a asp-controller="Account" asp-action="Login"
+                           asp-route-returnUrl="@Url.Action("Detail", new { id = Model.Id })" class="ud-primary-button">
+                            <span class="material-symbols-outlined" aria-hidden="true">download</span> Download
+                        </a>
                     }
                     else
                     {
-                        <iframe src="@Model.FilePath" width="100%" height="900px" style="border: none; display: block;">
-                            Your browser does not support direct document viewing.
-                        </iframe>
-                    }
-                </div>
-            </div>
-
-        </div>
-
-        @* ===== BUTTONS: RIGHT COLUMN ===== *@
-        <div class="col-12 col-lg-4">
-            <div class="card border-0 shadow-sm p-4 sticky-lg-top" style="top: 80px; z-index: 990;">
-                
-                @* Hàng nút Icon *@
-                <div class="d-flex justify-content-between gap-2 mb-3">
-                    
-                    @* Nút Download *@
-                    <div class="d-flex gap-2">
-                        @if (!User.Identity.IsAuthenticated)
-                        {
-                            <a asp-controller="Document" asp-action="Download" asp-route-id="@Model.Id" class="btn btn-primary fw-bold rounded flex-grow-1">
-                                <i class="bi bi-download me-2"></i>Download
-                            </a>
-                        }
-                        else if (ViewBag.CanDownload != null && !(bool)ViewBag.CanDownload)
-                        {
-                            <button type="button" class="btn btn-primary fw-bold rounded flex-grow-1" data-bs-toggle="modal" data-bs-target="#outOfCreditsModal">
-                                <i class="bi bi-download me-2"></i>Download
+                        <form id="downloadForm" asp-action="Download" asp-route-id="@Model.Id" method="post"
+                              data-document-id="@Model.Id" data-filename="@(Model.Title + System.IO.Path.GetExtension(Model.FilePath))" class="tw-m-0">
+                            <button type="submit" class="ud-primary-button tw-w-full">
+                                <span class="material-symbols-outlined" aria-hidden="true">download</span> Download
                             </button>
-                        }
-                        else
-                        {
-                            <a asp-controller="Document" asp-action="Download" asp-route-id="@Model.Id" class="btn btn-primary fw-bold rounded flex-grow-1">
-                                <i class="bi bi-download me-2"></i>Download
-                            </a>
-                        }
-                    </div>
+                        </form>
+                    }
 
-                    @* Nút Yêu thích (Trái tim) *@
-                    <form asp-controller="Document" asp-action="SaveDocument" method="post" class="flex-grow-1 d-flex">
+                    <form id="favoriteForm" asp-controller="Document" asp-action="SaveDocument" method="post" class="tw-m-0">
                         <input type="hidden" name="documentId" value="@Model.Id" />
-                        <button type="submit" class="btn btn-outline-danger fw-bold rounded w-100" title="Thêm vào yêu thích">
-                            <i class="bi bi-heart-fill"></i>
+                        <input type="hidden" name="saved" value="@(isSaved ? "false" : "true")" />
+                        <button type="submit" class="ud-icon-button ud-favorite-button" aria-label="Favorite"
+                                aria-pressed="@(isSaved ? "true" : "false")">
+                            <span class="material-symbols-outlined" data-favorite-icon aria-hidden="true">@(isSaved ? "bookmark_added" : "bookmark")</span>
                         </button>
                     </form>
 
-                    @* Nút Báo cáo (Lá cờ) *@
-                    @if (User.Identity!.IsAuthenticated)
+                    @if (signedIn)
                     {
-                        <button type="button" class="btn btn-outline-primary fw-bold rounded flex-grow-1" data-bs-toggle="collapse" data-bs-target="#reportForm" title="Báo cáo tài liệu" onclick="this.blur()">
-                            <i class="bi bi-flag-fill"></i>
+                        <button type="button" class="ud-icon-button" data-dialog-open="reportForm" aria-haspopup="dialog"
+                                title="Report document" aria-label="Report document">
+                            <span class="material-symbols-outlined" aria-hidden="true">flag</span>
                         </button>
                     }
                 </div>
 
-                @* Form Báo cáo (Collapse) *@
-                @if (User.Identity!.IsAuthenticated)
+                @if (signedIn)
                 {
-                    <div class="collapse mb-3 text-start" id="reportForm">
-                        <form asp-action="Report" asp-controller="Document" method="post">
-                            <input type="hidden" name="DocumentId" value="@Model.Id" />
-                            <select name="Reason" class="form-select form-select-sm mb-2">
-                                <option>Incorrect content</option>
-                                <option>Copyright violated</option>
-                                <option>The document cannot be opened</option>
-                                <option>Not suitable content</option>
-                            </select>
-                            <button type="submit" class="btn btn-danger btn-sm w-100">Send</button>
-                        </form>
-                    </div>
+                    <p class="tw-mb-0 tw-mt-3 tw-text-body-sm tw-text-light-on-surface-variant">Credits: <span id="downloadCredits">@ViewBag.UserCredits</span></p>
+                    <div id="downloadStatus" class="ud-document-status" role="status"></div>
                 }
+                <div id="favoriteStatus" class="ud-document-status" role="status"></div>
+            </section>
 
-                @* Nút Tóm tắt AI *@
-                <button id="btnAiSummary" onclick="loadAiSummary(@Model.Id)" class="btn btn-outline-primary fw-bold w-100" title="Tóm tắt nội dung bằng AI">
-                    Auto Summary
-                </button>
-                
-                @* Khu vực kết quả AI *@
-                <div id="aiResult" class="d-none mt-4 p-3 bg-white border border-2 border-primary">
-                    <h6 class="fw-bold text-primary mb-2">AI result</h6>
-                    <p id="aiText" class="small mb-0 text-dark"></p>
-                </div>
+            @if (canStudy)
+            {
+                <nav class="ud-result-nav lg:tw-hidden" aria-label="Document sections">
+                    <a href="#document-study">Read with AI</a>
+                    <a href="#document-preview">@(isPdf ? "Page 1 Preview" : "Preview")</a>
+                </nav>
 
-            </div>
+                <section class="ud-document-panel ud-study-panel" id="document-study" tabindex="-1" aria-labelledby="study-heading">
+                    <h2 id="study-heading" class="tw-mb-3 tw-flex tw-items-center tw-gap-2 tw-font-headline tw-text-headline-sm">
+                        <span class="material-symbols-outlined tw-text-light-tertiary" aria-hidden="true">auto_awesome</span>
+                        Study this document
+                    </h2>
+                    <form id="studyForm" asp-action="Ask" asp-route-id="@Model.Id" method="post" class="tw-m-0">
+                        <label for="studyQuestion" class="tw-sr-only">Ask a question (optional)</label>
+                        <div class="tw-grid tw-grid-cols-[minmax(0,1fr)_auto] tw-gap-2">
+                            <input id="studyQuestion" name="question" maxlength="300" placeholder="Ask a question (optional)"
+                                   aria-describedby="study-help" class="ud-document-field" />
+                            <button class="ud-primary-button" type="submit">Read with AI</button>
+                        </div>
+                        <p id="study-help" class="tw-mb-0 tw-mt-3 tw-text-body-sm tw-text-light-on-surface-variant">
+                            Leave blank for a document summary, or ask for a specific PDF page. Supports PDF (including scans), DOCX and PPTX up to 12 MiB. Gemini receives your question and selected excerpts.
+                        </p>
+                    </form>
+                    <div id="studyResult" class="study-answer ud-study-answer" role="status" aria-live="polite"></div>
+                    <details id="studySources" class="study-sources ud-study-sources" hidden>
+                        <summary>Source passages</summary>
+                        <ol></ol>
+                    </details>
+                </section>
+            }
         </div>
 
+        <section class="ud-document-panel ud-preview-panel" id="document-preview" tabindex="-1" aria-labelledby="preview-title">
+            <h2 class="tw-mb-3 tw-font-headline tw-text-headline-sm" id="preview-title">Content</h2>
+            @if (isPdf)
+            {
+                <figure class="ud-page-preview">
+                    <img src="@Url.Action("Cover", "Document", new { id = Model.Id })"
+                         loading="lazy" alt="Preview of the first page" />
+                    <figcaption>First page preview</figcaption>
+                </figure>
+            }
+            else
+            {
+                <div class="ud-preview-unavailable">
+                    <span class="material-symbols-outlined" aria-hidden="true">description</span>
+                    <h3 class="tw-mb-2 tw-font-title tw-text-title-lg">Preview is not supported for this format</h3>
+                    <p class="tw-m-0 tw-text-body-md tw-text-light-on-surface-variant">Please download the file to view its full contents.</p>
+                </div>
+            }
+        </section>
     </div>
 </div>
 
-@* Tích hợp AI *@
-@section Scripts {
-    <script>
-            async function loadAiSummary(id) {
-            const btn = document.getElementById('btnAiSummary');
-            btn.disabled = true;
-            btn.innerHTML = '<span class="spinner-border spinner-border-sm text-primary me-2" role="status"></span><span class="text-dark fw-bold">Analyze...</span>';
-
-            try {
-                const res = await fetch(`/Document/AiSummary/${id}`);
-
-                if (!res.ok) {
-                    throw new Error(`HTTP ${res.status}`);
-                }
-
-                const data = await res.json();
-                document.getElementById('aiText').innerText = data.summary;
-                document.getElementById('aiResult').classList.remove('d-none');
-            } catch (err) {
-                document.getElementById('aiText').innerText =
-                    `Fail to connect: ${err.message}. Please try again.`;
-                document.getElementById('aiResult').classList.remove('d-none');
-            } finally {
-                btn.innerHTML = 'Summary again';
-                btn.disabled = false;
-            }
-        }
-    </script>
+@if (signedIn)
+{
+    <dialog class="ud-native-dialog ud-document-dialog" id="reportForm" aria-labelledby="reportFormLabel">
+        <div class="ud-dialog-header">
+            <h2 id="reportFormLabel" class="tw-m-0 tw-font-headline tw-text-headline-sm">Report document</h2>
+            <button type="button" class="ud-icon-button" data-dialog-close aria-label="Close"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+        </div>
+        <div class="ud-dialog-body">
+            <form id="reportDocumentForm" asp-action="Report" asp-controller="Document" method="post" class="tw-m-0">
+                <input type="hidden" name="DocumentId" value="@Model.Id" />
+                <label for="reportReason" class="tw-mb-2 tw-block tw-font-label tw-text-label-lg">Reason</label>
+                <select id="reportReason" name="Reason" class="ud-document-field tw-mb-3">
+                    <option>Incorrect content</option>
+                    <option>Copyright violated</option>
+                    <option>The document cannot be opened</option>
+                    <option>Not suitable content</option>
+                </select>
+                <button type="submit" class="ud-primary-button tw-w-full">Send</button>
+            </form>
+            <div id="reportStatus" class="ud-document-status" role="status"></div>
+        </div>
+    </dialog>
 }
 
 <partial name="_OutOfCreditsModalPartial" />
+
+@section Scripts {
+    <script src="~/js/document-detail.js" asp-append-version="true"></script>
+    <script src="~/js/document-study.js" asp-append-version="true"></script>
+}

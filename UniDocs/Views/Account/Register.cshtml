@@ -1,86 +1,66 @@
-@model UniDocs.ViewModels.RegisterViewModel;
+@model UniDocs.ViewModels.RegisterViewModel
 @{
     ViewData["Title"] = "Register";
 }
-<div class="container flex-grow-1 d-flex align-items-center justify-content-center py-5">
-    <div class="card border-0 shadow-sm"
-         style="max-width: 500px; width: 100%">
-        <div class="card-body p-4 p-md-5">
 
-            <div class="text-center mb-4">
-                <h2 class="headline-md mt-2 text-dark">Create an Account</h2>
-                <p class="text-muted small">
-                    Join the largest student document sharing community
-                </p>
+<div class="ud-form-page">
+    <section class="ud-form-panel tw-max-w-xl" aria-labelledby="register-title">
+        <h1 class="tw-mb-gutter-lg tw-text-center tw-font-headline tw-text-headline-lg" id="register-title">Create an Account</h1>
+
+        <div asp-validation-summary="All" class="ud-form-errors" aria-live="polite"></div>
+
+        <form asp-controller="Account" asp-action="Register" method="post" class="ud-form-fields">
+            <div class="ud-form-columns">
+                <div class="ud-form-field">
+                    <label asp-for="FirstName">First Name</label>
+                    <input asp-for="FirstName" class="ud-document-field" autocomplete="given-name" maxlength="50" required />
+                </div>
+                <div class="ud-form-field">
+                    <label asp-for="LastName">Last Name</label>
+                    <input asp-for="LastName" class="ud-document-field" autocomplete="family-name" maxlength="50" required />
+                </div>
             </div>
 
-            @* Thông báo lỗi (nếu có) *@
-            <div asp-validation-summary="All" class="text-danger small fw-bold text-center mb-3"></div>
-
-            @* ===== FORM ĐĂNG KÝ ===== *@
-            <form asp-controller="Account" asp-action="Register" method="post">
-
-                <div class="row">
-                    @* Nhập tên *@
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label fw-bold small text-dark">First Name</label>
-                        @* <input type="text" name="firstName" class="form-control" placeholder="Your first name" required /> *@
-                        <input asp-for="FirstName" class="form-control" placeholder="Your first name" required />
-                    </div>
-
-                    @* Nhập họ *@
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label fw-bold small text-dark">Last Name</label>
-                        <input asp-for="LastName" class="form-control" placeholder="Your last name" required />
-                    </div>
-                </div>
-
-                @* Chọn trường *@
-                <div class="mb-3">
-                    <label class="form-label fw-bold small text-dark">University</label>
-                    <select asp-for="University" class="form-select">
-                        <option value="">Select your university...</option>
-                        <option value="Đại học Ngoại ngữ - Tin học TP.HCM">Ho Chi Minh City University of Foreign Languages and Information Technology (HUFLIT)</option>
-                        <option value="Đại học Bách Khoa HN">Hanoi University of Science and Technology (HUST)</option>
-                        <option value="Đại học Khoa học Tự nhiên">University of Science</option>
-                        <option value="Đại học FPT">FPT University</option>
-                    </select>
-                </div>
-
-                @* Nhập Email *@
-                <div class="mb-3">
-                    <label class="form-label fw-bold small text-dark">Email Address</label>
-                    <input asp-for="Email" class="form-control" placeholder="student_id@student.edu.vn" required />
-                </div>
-
-                @* Nhập mật khẩu *@
-                <div class="mb-3">
-                    <label class="form-label fw-bold small text-dark">Password</label>
-                    <input asp-for="Password" class="form-control" type="password" placeholder="Create a password" required />
-                </div>
-
-                @* Xác nhận lại mật khầu *@
-                <div class="mb-4">
-                    <label class="form-label fw-bold small text-dark">Confirm Password</label>
-                    <input asp-for="ConfirmPassword" class="form-control" type="password" placeholder="Confirm your password" required />
-                    <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
-                </div>
-
-                <button type="submit" class="btn btn-primary w-100 fw-bold py-2 mb-3">Register</button>
-            </form>
-
-
-            <div class="text-center mt-4 small text-muted">
-                Already have an account?
-                <a asp-controller="Account" asp-action="Login" class="text-primary text-decoration-none fw-bold ms-1">Log in</a>
+            <div class="ud-form-field">
+                <label asp-for="University">University</label>
+                <select asp-for="University" class="ud-document-field">
+                    <option value="">Select your university...</option>
+                    <option value="Đại học Ngoại ngữ - Tin học TP.HCM">Ho Chi Minh City University of Foreign Languages and Information Technology (HUFLIT)</option>
+                    <option value="Đại học Bách Khoa HN">Hanoi University of Science and Technology (HUST)</option>
+                    <option value="Đại học Khoa học Tự nhiên">University of Science</option>
+                    <option value="Đại học FPT">FPT University</option>
+                </select>
             </div>
 
-        </div>
-    </div>
+            <div class="ud-form-field">
+                <label asp-for="Email">Email Address</label>
+                <input asp-for="Email" class="ud-document-field" autocomplete="username" required />
+            </div>
+
+            <div class="ud-form-field">
+                <label asp-for="Password">Password</label>
+                <input asp-for="Password" type="password" class="ud-document-field"
+                       autocomplete="new-password" minlength="8" aria-describedby="password-help" required />
+                <span id="password-help" class="tw-text-body-sm tw-text-light-on-surface-variant">At least 8 characters.</span>
+            </div>
+
+            <div class="ud-form-field">
+                <label asp-for="ConfirmPassword">Confirm Password</label>
+                <input asp-for="ConfirmPassword" type="password" class="ud-document-field"
+                       autocomplete="new-password" aria-describedby="confirmation-error" required />
+                <span asp-validation-for="ConfirmPassword" id="confirmation-error"></span>
+            </div>
+
+            <button type="submit" class="ud-primary-button">Register</button>
+        </form>
+
+        <p class="ud-form-switch">
+            Already have an account?
+            <a asp-controller="Account" asp-action="Login">Log in</a>
+        </p>
+    </section>
 </div>
 
-
-@* Validation phía Client (FE) *@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }

@@ -5,7 +5,10 @@ using UniDocs.Models;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using UniDocs.Services;
 using UniDocs.ViewModels;
 
 namespace UniDocs.Controllers
@@ -13,35 +16,52 @@ namespace UniDocs.Controllers
     public class AccountController : Controller
     {
         private readonly AppDbContext _context;
+        private readonly LoginThrottle _throttle;
         private readonly Services.SecurityService _securityService;
-        private readonly IWebHostEnvironment _env;
+        private readonly Services.DocumentUploadFile _files;
+        private readonly ILogger<AccountController> _logger;
 
-        public AccountController(AppDbContext context, Services.SecurityService securityService, IWebHostEnvironment env)
+        public AccountController(AppDbContext context, Services.SecurityService securityService,
+            Services.DocumentUploadFile files, LoginThrottle throttle, ILogger<AccountController> logger)
         {
             _context = context;
             _securityService = securityService;
-            _env = env;
+            _files = files;
+            _throttle = throttle;
+            _logger = logger;
         }
 
         // Login
-        public ViewResult Login()
+        public IActionResult Login(string? returnUrl = null)
         {
+            if (User.Identity?.IsAuthenticated == true) return RedirectToLocal(returnUrl);
+            ViewData["ReturnUrl"] = returnUrl;
             return View();
         }
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Login(LoginViewModel model)
+        [EnableRateLimiting(RequestLimits.SignIn)]
+        public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
         {
+            ViewData["ReturnUrl"] = returnUrl;
             if (!ModelState.IsValid)
             {
                 model.Password = "";
                 return View(model);
             }
 
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == model.Email);
-
-            if (user == null || !_securityService.VerifyPassword(model.Password, user.PasswordHash))
+            var address = RequestLimits.Address(HttpContext);
+            if (_throttle.IsPaused(model.Email, address))
             {
+                ModelState.AddModelError(string.Empty, "Too many failed attempts. Please wait 15 minutes and try again.");
+                return View(model);
+            }
+
+            var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Email == model.Email);
+
+            if (!_securityService.VerifyPassword(model.Password, user?.PasswordHash) || user == null)
+            {
+                _throttle.RecordFailure(model.Email, address);
                 ModelState.AddModelError(string.Empty, "Invalid email or password!");
                 return View(model);
             }
@@ -52,25 +72,15 @@ namespace UniDocs.Controllers
                 return View(model);
             }
 
-            var claims = new List<Claim>
-            {
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Name, user.FirstName + " " + user.LastName),
-                new Claim(ClaimTypes.Email, user.Email),
-                new Claim(ClaimTypes.Role, user.Role.ToString()) 
-            };
+            _throttle.Clear(model.Email, address);
+            await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, AccountSession.CreatePrincipal(user));
 
-            var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-            var principal = new ClaimsPrincipal(identity);
-
-            await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
-
-            if (user.Role == Models.Enums.RoleEnum.Admin)
-            {
-                return RedirectToAction("Dashboard", "Admin");
-            }
-            return RedirectToAction("Index", "Home");
+            if (Url.IsLocalUrl(returnUrl)) return LocalRedirect(returnUrl);
+            return user.Role == Models.Enums.RoleEnum.Admin ? LocalRedirect("~/Admin/Dashboard") : RedirectToAction("Index", "Home");
         }
+
+        private IActionResult RedirectToLocal(string? returnUrl) =>
+            Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction("Index", "Home");
 
         // Register
         public ViewResult Register()
@@ -79,6 +89,7 @@ namespace UniDocs.Controllers
         }
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [EnableRateLimiting(RequestLimits.SignIn)]
         public async Task<IActionResult> Register(RegisterViewModel model)
         {
             if (!ModelState.IsValid)
@@ -107,7 +118,13 @@ namespace UniDocs.Controllers
             };
 
             _context.Users.Add(newUser);
-            await _context.SaveChangesAsync();
+            try { await _context.SaveChangesAsync(); }
+            catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+            {
+                // Another request registered the same email after the check above.
+                ModelState.AddModelError(string.Empty, "This email is already in use!");
+                return View(model);
+            }
 
             TempData["SuccessMessage"] = "Registration successful! Please login.";
             return RedirectToAction("Login", "Account");
@@ -115,6 +132,8 @@ namespace UniDocs.Controllers
         }
 
         // Logout
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
         {
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
@@ -125,8 +144,7 @@ namespace UniDocs.Controllers
         [Authorize]
         public async Task<IActionResult> Profile()
         {
-            var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            int userId = int.Parse(userIdStr);
+            int userId = CurrentUserId;
 
             var user = await _context.Users
                 .Include(u => u.Documents!)
@@ -150,21 +168,13 @@ namespace UniDocs.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteMyDocument(int id)
         {
-            var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            int userId = int.Parse(userIdStr);
+            int userId = CurrentUserId;
 
             var document = await _context.Documents.FirstOrDefaultAsync(d => d.Id == id && d.UserId == userId);
 
             if (document == null)
             {
-                return NotFound("The document does not exist or you do not have permission to delete it!");
-            }
-
-            if (document.FilePath != null && document.FilePath.StartsWith("/uploads/"))
-            {
-                string physicalPath = Path.Combine(_env.WebRootPath, document.FilePath.TrimStart('/'));
-                if (System.IO.File.Exists(physicalPath))
-                    System.IO.File.Delete(physicalPath);
+                return NotFound();
             }
 
             document.Status = Models.Enums.DocumentStatusEnum.Deleted;
@@ -177,7 +187,12 @@ namespace UniDocs.Controllers
 
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = "Document deleted successfully!";
+            try { _files.Delete(document.FilePath); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _logger.LogWarning(ex, "Could not remove stored file for deleted document {DocumentId}", id);
+            }
+            TempData["SuccessMessage"] = "Document removed.";
             return RedirectToAction("Profile");
         }
 
@@ -193,8 +208,7 @@ namespace UniDocs.Controllers
                 return RedirectToAction("Profile");
             }
 
-            var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            int userId = int.Parse(userIdStr);
+            int userId = CurrentUserId;
 
             var user = await _context.Users.FindAsync(userId);
             if (user == null) 
@@ -205,6 +219,7 @@ namespace UniDocs.Controllers
             user.University = model.University;
 
             await _context.SaveChangesAsync();
+            await RefreshSession(user);
 
             TempData["SuccessMessage"] = "Profile updated successfully!";
             return RedirectToAction("Profile");
@@ -222,8 +237,7 @@ namespace UniDocs.Controllers
                 return RedirectToAction("Profile");
             }
 
-            var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            int userId = int.Parse(userIdStr);
+            int userId = CurrentUserId;
 
             var user = await _context.Users.FindAsync(userId);
             if (user == null) return NotFound();
@@ -236,8 +250,10 @@ namespace UniDocs.Controllers
 
             user.PasswordHash = _securityService.HashPassword(model.NewPassword);
             await _context.SaveChangesAsync();
+            // Other devices are signed out. This one continues with a new session.
+            await RefreshSession(user);
 
-            TempData["SuccessMessage"] = "Password changed successfully!";
+            TempData["SuccessMessage"] = "Password changed. Other devices have been signed out.";
             return RedirectToAction("Profile");
         }
 
@@ -252,10 +268,14 @@ namespace UniDocs.Controllers
                 .FirstOrDefaultAsync(u => u.Id == id);
             if (user == null)
             {
-                return NotFound("User not found.");
+                return NotFound();
             }
             return View(user);
         }
 
+        private int CurrentUserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+        private Task RefreshSession(User user) =>
+            HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, AccountSession.CreatePrincipal(user));
     }
 }

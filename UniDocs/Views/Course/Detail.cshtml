@@ -1,72 +1,57 @@
 @model IEnumerable<UniDocs.Models.Document>
-
 @{
-    ViewData["Title"] = "Cours detail " + ViewBag.CourseName;
+    ViewData["Title"] = ViewBag.CourseName;
+    var hasQuery = !string.IsNullOrEmpty(ViewBag.DocQuery as string);
 }
 
-<div class="bg-white border-bottom py-3 mb-4">
-    <div class="container">
+<div class="ud-library-page">
+    <header class="ud-library-heading">
+        <div>
+            <a asp-controller="Course" asp-action="Index" class="ud-back-link">All Courses</a>
+            <h1 class="tw-mb-2 tw-mt-3 tw-font-headline tw-text-headline-lg">@ViewBag.CourseName</h1>
+            @if (!string.IsNullOrWhiteSpace(ViewBag.Department as string))
+            {
+                <p class="tw-m-0 tw-text-body-lg tw-text-light-on-surface-variant">Department: @ViewBag.Department</p>
+            }
+        </div>
+    </header>
 
-        @* Header ngành *@
-        <div class="d-flex justify-content-between align-items-end">
-
-            <div>
-                <h2 class="headline-md mb-1 text-dark">Course: @ViewBag.CourseName</h2>
-                <p class="text-muted mb-0">
-                    Department: @ViewBag.Department
-                </p>
+    <div class="ud-course-detail">
+        <section class="ud-course-results" aria-labelledby="course-documents">
+            <div class="ud-section-heading">
+                <h2 id="course-documents" class="tw-m-0 tw-font-headline tw-text-headline-sm">Documents</h2>
+                <span class="tw-font-mono tw-text-label-md tw-text-light-on-surface-variant">@ViewBag.TotalDocuments results</span>
             </div>
 
-        </div>
+            <form asp-action="Detail" asp-route-id="@ViewBag.CourseId" method="get" role="search"
+                  aria-label="Documents in this course" class="ud-filter-form">
+                <input type="search" name="docQuery" maxlength="120" value="@ViewBag.DocQuery"
+                       aria-label="Search this course" placeholder="Search documents in this course" />
+                <button type="submit" class="ud-primary-button">Search</button>
+            </form>
 
-    </div>
-</div>
-
-
-@* ===== MAIN CONTENT ===== *@
-<div class="container mb-5 flex-grow-1">
-    <div class="row">
-
-        @* === VComponent -> lọc môn học/ tài liệu === *@
-        <div class="col-lg-3 mb-4">
-            <vc:course-sidebar></vc:course-sidebar>
-        </div>
-
-        @* === Khu vực các tài liệu thuộc môn học đó hiển thị (PHẢI) === *@
-        <div class="col-lg-9">
-
-            @if (!string.IsNullOrEmpty(ViewBag.DocQuery as string))
+            @if (hasQuery)
             {
-                <div class="alert alert-primary shadow-sm mb-4">
-                    Showing documents containing keyword: <strong>"@ViewBag.DocQuery"</strong>
-                </div>
+                <p class="ud-search-feedback">Showing documents containing keyword: <strong>"@ViewBag.DocQuery"</strong></p>
             }
 
             @if (Model != null && Model.Any())
             {
-                @* Hiển thị các tài liệu *@
-                <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
-                    @foreach (var item in Model)
+                <ul class="ud-library-grid">
+                    @foreach (var document in Model)
                     {
-                        <div class="col">
-                            <partial name="_DocumentCardPartial" model="item" />
-                        </div>
+                        <li class="tw-min-w-0"><partial name="_DocumentCardPartial" model="document" /></li>
                     }
-                </div>
-
-                @* Thanh phân trang *@
-                <partial name="_PaginationPartial" model="@(new UniDocs.ViewModels.PaginationViewModel { CurrentPage = ViewBag.CurrentPage ?? 1, TotalPages = ViewBag.TotalPages ?? 1, UrlTemplate = Url.Action("Detail", new { id = ViewBag.CourseId, docQuery = ViewBag.DocQuery, page = "{0}" })?.Replace("%7B0%7D", "{0}") })" />
-
+                </ul>
+                <partial name="_PaginationPartial" model="@(new UniDocs.ViewModels.PaginationViewModel(
+                    ViewBag.CurrentPage, ViewBag.TotalPages, "Detail", new { id = ViewBag.CourseId, docQuery = ViewBag.DocQuery }))" />
             }
             else
             {
-                <div class="alert alert-primary bg-primary-subtle text-primary border-primary-subtle text-center py-5 shadow-sm">
-                    <h5 class="title-lg text-dark mb-3">No documents yet</h5>
-                    <p class="mb-0">This course doesn't have any documents yet. Be the first to contribute!</p>
-                </div>
+                <p class="ud-home-empty">@(hasQuery ? "No matching documents" : "No documents yet")</p>
             }
+        </section>
 
-        </div>
-
+        <vc:course-sidebar></vc:course-sidebar>
     </div>
 </div>

@@ -10,25 +10,29 @@ namespace UniDocs.Data
         {
             var securityService = serviceProvider.GetRequiredService<UniDocs.Services.SecurityService>();
 
-            context.Database.EnsureCreated();
+            await DatabaseUpgrade.RunAsync(context);
 
             // TK Admin 
-            if (!await context.Users.AnyAsync(u => u.Email == "adminunidocs@gmail.com"))
+            var settings = serviceProvider.GetRequiredService<IConfiguration>();
+            var email = settings["BootstrapAdmin:Email"];
+            var password = settings["BootstrapAdmin:Password"];
+            if (!string.IsNullOrWhiteSpace(email) && !string.IsNullOrWhiteSpace(password)
+                && !await context.Users.AnyAsync(u => u.Email == email))
             {
                 var adminUser = new User()
                 {
                     FirstName = "Admin",
                     LastName = "System",
-                    Email = "adminunidocs@gmail.com",
-                    PasswordHash = securityService.HashPassword("admin123"), 
+                    Email = email,
+                    PasswordHash = securityService.HashPassword(password),
                     Role = UniDocs.Models.Enums.RoleEnum.Admin,
                     IsActive = true
                 };
                 await context.Users.AddAsync(adminUser);
             }
 
-            // Course
-            if (!await context.Courses.AnyAsync(c => c.CourseCode == "IT04"))
+            // Sample courses for an empty database only. Courses removed by an administrator stay removed.
+            if (!await context.Courses.AnyAsync())
             {
                 await context.Courses.AddRangeAsync(
                     new Course { CourseCode = "IT04", CourseName = "Lập trình Web nâng cao", Department = "CNTT"},

@@ -1,49 +1,36 @@
-@model UniDocs.ViewModels.LoginViewModel;
+@model UniDocs.ViewModels.LoginViewModel
 @{
     ViewData["Title"] = "Login";
 }
-<div class="container flex-grow-1 d-flex align-items-center justify-content-center py-5">
-    <div class="card border-0 shadow-sm" style="max-width: 400px; width: 100%">
-        <div class="card-body p-4 p-md-5">
 
-            <div class="text-center mb-4">
-                <h2 class="headline-md mt-2 text-dark">Login</h2>
-                <p class="text-muted small">Welcome back to UniDocs!</p>
+<div class="ud-form-page">
+    <section class="ud-form-panel tw-max-w-md" aria-labelledby="login-title">
+        <h1 class="tw-mb-gutter-lg tw-text-center tw-font-headline tw-text-headline-lg" id="login-title">Login</h1>
+
+        <div asp-validation-summary="All" class="ud-form-errors" aria-live="polite"></div>
+
+        <form asp-controller="Account" asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]"
+              method="post" class="ud-form-fields">
+            <div class="ud-form-field">
+                <label asp-for="Email">Email Address</label>
+                <input asp-for="Email" class="ud-document-field" autocomplete="username" required />
             </div>
 
-            @* Hiển thị lỗi *@
-            <div asp-validation-summary="All" class="text-danger small fw-bold text-center mb-3"></div>
-
-            @* ===== Form Đăng nhập ===== *@
-            <form asp-controller="Account" asp-action="Login" method="post">
-
-                <div class="mb-3">
-                    <label class="form-label fw-bold small text-dark">Email Address</label>
-
-                    <input asp-for="Email" class="form-control" placeholder="Example: user@gmail.com" required />
-
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label fw-bold small text-dark">Password</label>
-                    <input type="password" asp-for="Password" class="form-control" placeholder="Enter your password" required />
-                </div>
-
-                <button type="submit" class="btn btn-primary w-100 fw-bold py-2 mb-3">Login</button>
-            </form>
-
-
-            <div class="text-center mt-4 small text-muted">
-                Don't have an account?
-                <a asp-controller="Account" asp-action="Register" class="text-primary text-decoration-none fw-bold ms-1">Sign up now</a>
+            <div class="ud-form-field">
+                <label asp-for="Password">Password</label>
+                <input asp-for="Password" type="password" class="ud-document-field" autocomplete="current-password" required />
             </div>
 
-        </div>
-    </div>
+            <button type="submit" class="ud-primary-button">Login</button>
+        </form>
+
+        <p class="ud-form-switch">
+            Don't have an account?
+            <a asp-controller="Account" asp-action="Register">Sign up now</a>
+        </p>
+    </section>
 </div>
 
-
-@* Validation phía Client (FE) *@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }
