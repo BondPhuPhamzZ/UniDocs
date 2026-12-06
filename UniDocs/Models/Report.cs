@@ -12,7 +12,7 @@ namespace UniDocs.Models
         [Required]
         public string Reason { get; set; } = string.Empty;
 
-        public DateTime ReportDate { get; set; } = DateTime.Now;
+        public DateTime ReportDate { get; set; } = Services.VietnamTime.Now;
 
         public ReportStatusEnum Status { get; set; } = ReportStatusEnum.Pending;
 

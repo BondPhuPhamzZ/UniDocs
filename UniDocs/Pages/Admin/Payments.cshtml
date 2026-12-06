@@ -1,0 +1,75 @@
+@page
+@using System.Globalization
+@using UniDocs.Services
+@model UniDocs.Pages.Admin.PaymentsModel
+@{
+    ViewData["Title"] = "VIP Payments";
+}
+
+<header class="ud-admin-heading">
+    <div>
+        <h1>VIP Payments</h1>
+        <p class="tw-mb-0 tw-mt-2 tw-text-body-md tw-text-light-on-surface-variant">A pending order can be checked with VNPay once its 15 minute payment window has closed.</p>
+    </div>
+</header>
+
+@if (TempData["PaymentCheck"] is string result)
+{
+    <p class="ud-search-feedback" role="status">@result</p>
+}
+
+<div class="ud-profile-table ud-admin-table" role="region" aria-label="Payment orders table" tabindex="0">
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">Order</th><th scope="col">Account</th><th scope="col">Plan</th>
+                <th scope="col">Created</th><th scope="col">Status</th><th scope="col">Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var order in Model.Orders)
+            {
+                <tr>
+                    <td>
+                        <code>@order.Reference</code>
+                        @if (order.TransactionNo != null)
+                        {
+                            <div class="tw-text-body-sm tw-text-light-on-surface-variant">VNPay @order.TransactionNo</div>
+                        }
+                    </td>
+                    <td>@order.Email</td>
+                    <td>@order.Months mo · @order.Amount.ToString("N0", CultureInfo.InvariantCulture) VND</td>
+                    <td>@(order.CreatedAtUtc is DateTime created ? VietnamTime.FromUtc(created).ToString("dd/MM/yyyy HH:mm") : "Unknown")</td>
+                    <td>
+                        @if (order.CompletedAtUtc == null)
+                        {
+                            <span class="ud-admin-pill ud-admin-pending">Pending</span>
+                        }
+                        else if (order.Succeeded)
+                        {
+                            <span class="ud-admin-pill ud-admin-positive">Paid</span>
+                        }
+                        else
+                        {
+                            <span class="ud-admin-pill ud-admin-negative">Failed</span>
+                        }
+                    </td>
+                    <td>
+                        @if (order.CompletedAtUtc == null && order.CreatedAtUtc + VnPaySettlement.PaymentWindow < DateTime.UtcNow)
+                        {
+                            <form method="post" asp-page-handler="Check" asp-route-reference="@order.Reference" asp-route-p="@Model.CurrentPage" class="tw-m-0">
+                                <button type="submit" class="ud-secondary-button">Check with VNPay</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (Model.Orders.Count == 0)
+            {
+                <tr><td colspan="6">There are no orders yet.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<partial name="_PaginationPartial" model="@(new UniDocs.ViewModels.PaginationViewModel(Model.CurrentPage, Model.TotalPages, "./Payments", new { }, "p", IsRazorPage: true))" />

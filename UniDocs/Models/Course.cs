@@ -17,6 +17,11 @@ namespace UniDocs.Models
 
         public string? Department { get; set; }
 
+        // Folded copy for searching, maintained by AppDbContext. See LibrarySearch.SearchText.
+        public string SearchText { get; private set; } = string.Empty;
+
+        public void RefreshSearchText() => SearchText = Services.LibrarySearch.SearchText(CourseCode, CourseName);
+
         public ICollection<Document> Documents { get; set; } = new List<Document>();
 
 

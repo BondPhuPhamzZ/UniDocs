@@ -1,72 +1,83 @@
 @model IEnumerable<UniDocs.Models.Document>
 @{
     ViewData["Title"] = "Student Document Library";
+    var documents = Model?.ToList() ?? [];
+    var recentCourses = documents.Where(document => document.Course is not null)
+        .Select(document => document.Course!)
+        .DistinctBy(course => course.Id)
+        .Take(4)
+        .ToList();
 }
 
-@* ===== HERO SECTION ===== *@
-<div class="container mt-4 mb-5">
-    <div class="position-relative overflow-hidden shadow-sm" style="min-height: 380px; display: flex; align-items: center; justify-content: center;">
-        @* Background Image & Blur *@
-        <div class="position-absolute w-100 h-100" style="background: url('/images/hero-bg.png') center/cover no-repeat; filter: blur(4px); opacity: 0.7; z-index: 0;"></div>
-        <div class="position-absolute w-100 h-100" style="background: linear-gradient(to bottom, rgba(253,251,251,0.6), rgba(253,251,251,0.9)); z-index: 1;"></div>
-        
-        @* Content *@
-        <div class="position-relative text-center px-3" style="z-index: 2;">
-            <h1 class="display-lg text-primary mb-2">UniDoc</h1>
-            <p class="headline-md text-dark mb-4">Academic Knowledge Base</p>
-            <a asp-controller="Course" asp-action="Index" class="btn btn-primary btn-lg px-5 shadow-sm fw-bold">Explore Now</a>
+<div class="ud-home">
+    <section class="ud-home-hero" aria-labelledby="home-title">
+        <div class="tw-min-w-0">
+            <p class="ud-study-label">
+                <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
+                Read with AI
+            </p>
+            <h1 class="tw-mb-3 tw-font-display tw-text-display-lg-mobile tw-text-light-on-surface tw-text-balance lg:tw-text-display-lg" id="home-title">
+                Find course documents and study with AI
+            </h1>
+            <p class="tw-mb-gutter-md tw-max-w-prose tw-text-body-md tw-text-light-on-surface-variant sm:tw-text-body-lg">
+                Preview the first page, get summaries with source citations, or download the full document.
+            </p>
+            <div class="tw-flex tw-flex-wrap tw-gap-gutter-sm">
+                <a asp-controller="Course" asp-action="Index" class="ud-primary-button">
+                    <span class="material-symbols-outlined" aria-hidden="true">school</span>
+                    Browse Courses
+                </a>
+                <a asp-controller="Document" asp-action="Upload" class="ud-secondary-button">
+                    <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
+                    Upload a Document
+                </a>
+            </div>
         </div>
-    </div>
-</div>
 
-
-@* ===== Search Results ===== *@
-@if (!string.IsNullOrEmpty(ViewBag.SearchQuery))
-{
-    <div class="mt-4 alert alert-primary text-center shadow-sm">
-        Found <strong>@Model.Count()</strong> results for keyword: <span class="text-danger fw-bold">"@ViewBag.SearchQuery"</span>
-    </div>
-}
-
-@* ===== MAIN BODY ===== *@
-<div class="container mb-5 flex-grow-1">
-    <div class="row">
-
-        @* ===== Display Uploaded Documents Section ===== *@
-        <div class="col-12">
-
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h2 class="headline-md m-0 text-primary">Recently Documents</h2>
-            </div>
-
-            @* ===== Display uploaded documents area ===== *@
-            <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
-                @if (Model != null && Model.Any())
-                {
-                    foreach (var item in Model)
-                    {
-                        <div class="col">
-                            <partial name="_DocumentCardPartial" model="item" />
-                        </div>
-                    }
-                }
-                else
-                {
-                    <div class="col-12 alert alert-info text-center">No documents yet!</div>
-                }
-            </div>
-
-            @* Nút Xem thêm tài liệu *@
-            @if (Model != null && Model.Count() >= 8)
-            {
-                <div class="text-center mt-5">
-                    <a asp-controller="Course" asp-action="Index" class="btn btn-outline-primary fw-bold px-4">
-                        View more documents 
-                    </a>
+        @if (recentCourses.Count > 0)
+        {
+            <aside class="ud-home-shortcuts" aria-labelledby="recent-courses-title">
+                <div class="ud-section-heading">
+                    <h2 id="recent-courses-title" class="tw-m-0 tw-font-title tw-text-title-md">Courses in Recent Uploads</h2>
+                    <a asp-controller="Course" asp-action="Index">All Courses</a>
                 </div>
+                <ul class="tw-m-0 tw-grid tw-list-none tw-grid-cols-2 tw-gap-gutter-sm tw-p-0">
+                    @foreach (var course in recentCourses)
+                    {
+                        <li class="tw-min-w-0">
+                            <a asp-controller="Course" asp-action="Detail" asp-route-id="@course.Id" class="ud-course-shortcut">
+                                <span class="tw-font-mono tw-text-label-sm tw-text-light-primary">@course.CourseCode</span>
+                                <span class="tw-line-clamp-2 tw-text-label-lg">@course.CourseName</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </aside>
+        }
+    </section>
+
+    <section aria-labelledby="recent-documents-title">
+        <div class="ud-section-heading tw-mb-gutter-md">
+            <h2 id="recent-documents-title" class="tw-m-0 tw-font-headline tw-text-headline-sm lg:tw-text-headline-md">Recent Documents</h2>
+            @if (documents.Count >= 8)
+            {
+                <a asp-controller="Course" asp-action="Index">View more documents</a>
             }
-
         </div>
-
-    </div>
+        @if (documents.Count > 0)
+        {
+            <ul class="ud-document-grid">
+                @foreach (var document in documents)
+                {
+                    <li class="tw-min-w-0">
+                        <partial name="_DocumentCardPartial" model="document" />
+                    </li>
+                }
+            </ul>
+        }
+        else
+        {
+            <p class="ud-home-empty">No documents yet!</p>
+        }
+    </section>
 </div>

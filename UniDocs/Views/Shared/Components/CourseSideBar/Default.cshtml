@@ -1,45 +1,30 @@
-﻿@model IEnumerable<UniDocs.Models.Course>
+@model IEnumerable<UniDocs.ViewModels.CourseSidebarItem>
 @{
-    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
     var currentId = ViewContext.RouteData.Values["id"]?.ToString();
-    var isCourseIndex = currentController == "Course" && currentAction == "Index";
 }
 
-<div class="card border-0 shadow-sm sticky-top" style="top: 100px; z-index: 900;">
-    <div class="card-header bg-white fw-bold border-bottom-0 pt-3">
-        Filter by Course
-    </div>
+<aside class="ud-course-sidebar" aria-labelledby="course-sidebar-title">
+    <h2 id="course-sidebar-title" class="tw-mb-3 tw-font-headline tw-text-title-lg">Filter by Course</h2>
+    <form asp-controller="Course" asp-action="Search" method="get" role="search"
+          aria-label="Search the library" class="ud-filter-form">
+        <input type="search" name="query" maxlength="120" aria-label="Search courses and documents"
+               placeholder="Search courses or docs..." />
+        <button class="ud-primary-button" type="submit" aria-label="Search the library">
+            <span class="material-symbols-outlined" aria-hidden="true">search</span>
+        </button>
+    </form>
 
-    <div class="card-body">
-        <form asp-controller="Course" asp-action="SearchSidebar" method="get">
-            <div class="input-group input-group-sm mb-3">
-                <input type="text" name="query" class="form-control rounded-start" placeholder="Search courses or docs..." />
-                <button class="btn btn-primary rounded-end px-3" type="submit">
-                    <i class="bi bi-search"></i>
-                </button>
-            </div>
-        </form>
-
-        <div class="list-group list-group-flush small" style="max-height: 400px; overflow-x: hidden; overflow-y: auto;">
-            <a asp-controller="Course" asp-action="Index"
-               class="list-group-item list-group-item-action border-0 rounded course-sidebar-link @(isCourseIndex ? "active-course-link shadow-sm" : "")">
-                All Courses
+    <nav class="ud-course-sidebar-links" aria-label="Courses">
+        <a asp-controller="Course" asp-action="Index" aria-current="@(currentAction == "Index" ? "page" : null)">All Courses</a>
+        @foreach (var course in Model)
+        {
+            var active = currentAction == "Detail" && currentId == course.Id.ToString();
+            <a asp-controller="Course" asp-action="Detail" asp-route-id="@course.Id" aria-current="@(active ? "page" : null)">
+                <span class="tw-break-words">@course.CourseName</span>
+                <span class="tw-font-mono tw-text-label-sm" aria-hidden="true">(@course.DocumentCount)</span>
+                <span class="tw-sr-only">@course.DocumentCount documents</span>
             </a>
-
-            @foreach (var course in Model)
-            {
-                int docCount = course.Documents?.Count(d => d.Status == UniDocs.Models.Enums.DocumentStatusEnum.Approved) ?? 0;
-                bool isActiveCourse = currentController == "Course"
-                    && currentAction == "Detail"
-                    && currentId == course.Id.ToString();
-
-                <a asp-controller="Course" asp-action="Detail" asp-route-id="@course.Id"
-                   class="list-group-item list-group-item-action border-0 d-flex justify-content-between align-items-center course-sidebar-link @(isActiveCourse ? "active-course-link shadow-sm" : "")">
-                    <span class="text-truncate">@course.CourseName</span>
-                    <span class="fw-bold small ms-2 @(isActiveCourse ? "text-white" : "text-muted")">(@docCount)</span>
-                </a>
-            }
-        </div>
-    </div>
-</div>
+        }
+    </nav>
+</aside>

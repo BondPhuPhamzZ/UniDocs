@@ -1,115 +1,81 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Conventions;
-using System.Net.WebSockets;
 using UniDocs.Data;
+using UniDocs.Models.Enums;
+using UniDocs.Services;
+using UniDocs.ViewModels;
 
-namespace UniDocs.Controllers
+namespace UniDocs.Controllers;
+
+public class CourseController(AppDbContext context) : Controller
 {
-    public class CourseController : Controller
+    private const int PageSize = 6;
+
+    public async Task<IActionResult> Index(string? query, int page = 1, CancellationToken token = default)
     {
-        private readonly AppDbContext _context;
+        var term = LibrarySearch.Normalize(query);
+        var courses = context.Courses.AsNoTracking();
+        if (term.Length != 0) courses = LibrarySearch.MatchCourses(courses, term);
 
-        public CourseController(AppDbContext context)
-        {
-            _context = context;
-        }
+        int pages = LibrarySearch.PageCount(await courses.CountAsync(token), PageSize);
+        page = LibrarySearch.BoundPage(page, pages);
+        ViewBag.TotalPages = pages;
+        ViewBag.CurrentPage = page;
+        ViewBag.SearchQuery = term;
 
-        // Index page
-        public async Task<IActionResult> Index(string query, int page = 1)
-        {
-            int pageSize = 6;
+        var ordered = term.Length == 0 ? courses.OrderBy(c => c.CourseName).ThenBy(c => c.Id)
+            : LibrarySearch.RankCourses(courses, term);
+        return View(await LibrarySearch.ForCards(ordered.Skip((page - 1) * PageSize).Take(PageSize)).ToListAsync(token));
+    }
 
-            var courseQuery = _context.Courses.Include(c => c.Documents.Where(d => d.Status == Models.Enums.DocumentStatusEnum.Approved)).AsQueryable();
+    public async Task<IActionResult> Detail(int id, string? docQuery, int page = 1, CancellationToken token = default)
+    {
+        var course = await context.Courses.AsNoTracking().SingleOrDefaultAsync(c => c.Id == id, token);
+        if (course == null) return NotFound();
 
-            if (!string.IsNullOrEmpty(query))
-            {
-                courseQuery = courseQuery.Where(c => c.CourseName.Contains(query));
-                ViewBag.SearchQuery = query;
-            }
+        var term = LibrarySearch.Normalize(docQuery);
+        var documents = context.Documents.AsNoTracking().Include(d => d.Course)
+            .Where(d => d.CourseId == id && d.Status == DocumentStatusEnum.Approved);
+        if (term.Length != 0) documents = LibrarySearch.MatchDocuments(documents, term, includeCourse: false);
+        var total = await documents.CountAsync(token);
+        var pages = LibrarySearch.PageCount(total, PageSize);
+        page = LibrarySearch.BoundPage(page, pages);
 
-            int totalCourses = await courseQuery.CountAsync();
-            ViewBag.TotalPages = (int)Math.Ceiling((double)totalCourses / pageSize);
-            ViewBag.CurrentPage = page;
+        ViewBag.CourseName = course.CourseName;
+        ViewBag.Department = course.Department;
+        ViewBag.CourseId = id;
+        ViewBag.DocQuery = term;
+        ViewBag.TotalDocuments = total;
+        ViewBag.TotalPages = pages;
+        ViewBag.CurrentPage = page;
 
-            var courses = await courseQuery
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
-                .ToListAsync();
+        var ordered = term.Length == 0 ? documents.OrderByDescending(d => d.UploadDate).ThenByDescending(d => d.Id)
+            : LibrarySearch.RankDocuments(documents, term);
+        return View(await ordered.Skip((page - 1) * PageSize).Take(PageSize).ToListAsync(token));
+    }
 
-            return View(courses);
+    public IActionResult SearchSidebar(string? query) => RedirectToAction(nameof(Search), new { query });
 
-        }
+    [HttpGet]
+    public async Task<IActionResult> Search(string? query, int documentPage = 1, int coursePage = 1,
+        CancellationToken token = default)
+    {
+        var term = LibrarySearch.Normalize(query);
+        if (term.Length == 0) return RedirectToAction(nameof(Index));
 
-        // Detail page
-        public async Task<IActionResult> Detail(int id, string docQuery = null, int page = 1)
-        {
-            int pageSize = 6; 
+        var documents = LibrarySearch.MatchDocuments(context.Documents.AsNoTracking()
+            .Where(d => d.Status == DocumentStatusEnum.Approved), term);
+        var courses = LibrarySearch.MatchCourses(context.Courses.AsNoTracking(), term);
+        var documentPages = LibrarySearch.PageCount(await documents.CountAsync(token), PageSize);
+        var coursePages = LibrarySearch.PageCount(await courses.CountAsync(token), PageSize);
+        documentPage = LibrarySearch.BoundPage(documentPage, documentPages);
+        coursePage = LibrarySearch.BoundPage(coursePage, coursePages);
 
-            var course = await _context.Courses.FirstOrDefaultAsync(c => c.Id == id);
-            if (course == null)
-            {
-                return NotFound("Courses cannor found!");
-            }
+        var matches = await LibrarySearch.RankDocuments(documents, term).Include(d => d.Course)
+            .Skip((documentPage - 1) * PageSize).Take(PageSize).ToListAsync(token);
+        var courseMatches = await LibrarySearch.ForCards(LibrarySearch.RankCourses(courses, term)
+            .Skip((coursePage - 1) * PageSize).Take(PageSize)).ToListAsync(token);
 
-            ViewBag.CourseName = course.CourseName;
-            ViewBag.Department = course.Department;
-            ViewBag.CourseId = course.Id;
-            ViewBag.DocQuery = docQuery;
-
-            var docsQuery = _context.Documents
-                .Include(d => d.User)
-                .Include(d => d.Course) 
-                .Where(d => d.CourseId == id && d.Status == Models.Enums.DocumentStatusEnum.Approved);
-
-            if (!string.IsNullOrEmpty(docQuery))
-            {
-                docsQuery = docsQuery.Where(d => d.Title.Contains(docQuery));
-            }
-
-            int totalDocs = await docsQuery.CountAsync();
-            ViewBag.TotalDocuments = totalDocs;
-            ViewBag.TotalPages = (int)Math.Ceiling((double)totalDocs / pageSize);
-            ViewBag.CurrentPage = page;
-
-            var documents = await docsQuery
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
-                .ToListAsync();
-
-            return View(documents);
-
-        }
-
-        // Searching
-        public async Task<IActionResult> SearchSidebar(string query)
-        {
-            if (string.IsNullOrWhiteSpace(query))
-                return RedirectToAction("Index");
-
-            var matchedCourse = await _context.Courses
-                .Where(c => c.CourseName.Contains(query))
-                .FirstOrDefaultAsync();
-
-            if (matchedCourse != null)
-            {
-                return RedirectToAction("Detail", new { id = matchedCourse.Id });
-            }
-
-            var matchedDoc = await _context.Documents
-                .Include(d => d.Course)
-                .Where(d => d.Title.Contains(query) && d.Status == Models.Enums.DocumentStatusEnum.Approved)
-                .FirstOrDefaultAsync();
-
-            if (matchedDoc != null && matchedDoc.Course != null)
-            {
-                return RedirectToAction("Detail", new { id = matchedDoc.Course.Id, docQuery = query });
-            }
-
-            TempData["ErrorMessage"] = "No matching results found!";
-            return RedirectToAction("Index");
-        }
-
-
+        return View(new LibrarySearchViewModel(term, matches, courseMatches, documentPage, documentPages, coursePage, coursePages));
     }
 }

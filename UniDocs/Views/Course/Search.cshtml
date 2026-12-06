@@ -1,0 +1,53 @@
+@model UniDocs.ViewModels.LibrarySearchViewModel
+@{
+    ViewData["Title"] = "Search";
+}
+
+<div class="ud-library-page">
+    <header class="ud-library-heading">
+        <h1 class="tw-m-0 tw-break-words tw-font-headline tw-text-headline-lg">Search results for “@Model.Query”</h1>
+    </header>
+
+    <nav class="ud-result-nav" aria-label="Search result types">
+        <a href="#documentResults">Documents</a>
+        <a href="#courseResults">Courses</a>
+    </nav>
+
+    <section aria-labelledby="documentResults">
+        <h2 id="documentResults" tabindex="-1" class="ud-result-heading">Documents</h2>
+        @if (Model.Documents.Count == 0)
+        {
+            <p class="ud-home-empty">No matching documents.</p>
+        }
+        else
+        {
+            <ul class="ud-library-grid">
+                @foreach (var document in Model.Documents)
+                {
+                    <li class="tw-min-w-0"><partial name="_DocumentCardPartial" model="document" /></li>
+                }
+            </ul>
+        }
+        <partial name="_PaginationPartial" model="@(new UniDocs.ViewModels.PaginationViewModel(
+            Model.DocumentPage, Model.DocumentPages, "Search", new { query = Model.Query, coursePage = Model.CoursePage }, "documentPage"))" />
+    </section>
+
+    <section aria-labelledby="courseResults">
+        <h2 id="courseResults" tabindex="-1" class="ud-result-heading">Courses</h2>
+        @if (Model.Courses.Count == 0)
+        {
+            <p class="ud-home-empty">No matching courses.</p>
+        }
+        else
+        {
+            <ul class="ud-library-grid">
+                @foreach (var course in Model.Courses)
+                {
+                    <li class="tw-min-w-0"><partial name="_CourseCardPartial" model="course" /></li>
+                }
+            </ul>
+        }
+        <partial name="_PaginationPartial" model="@(new UniDocs.ViewModels.PaginationViewModel(
+            Model.CoursePage, Model.CoursePages, "Search", new { query = Model.Query, documentPage = Model.DocumentPage }, "coursePage"))" />
+    </section>
+</div>

@@ -1,87 +1,62 @@
 @{
-    ViewData["Title"] = "Upgrade Vip";
+    ViewData["Title"] = "Upgrade to VIP";
+    var available = ViewData["PaymentAvailable"] is true;
+    var plans = new[]
+    {
+        (Id: 1, Name: "Basic VIP", Price: "49,000", Period: "month", Saving: ""),
+        (Id: 2, Name: "Pro VIP", Price: "119,000", Period: "3 months", Saving: "Save up to 28,000 VNĐ"),
+        (Id: 3, Name: "Ultimate VIP", Price: "399,000", Period: "year", Saving: "Save up to 189,000 VNĐ")
+    };
 }
 
-<div class="container py-5">
-    <div class="text-center mb-5">
-        <h1 class="display-5 fw-bold text-primary">Upgrade Plan</h1>
-        <p class="lead text-muted">Unlock 10 free document downloads each day. Choose the package that suits you!</p>
-    </div>
+<div class="ud-library-page tw-max-w-5xl">
+    <header class="ud-library-heading">
+        <div>
+            <h1 class="tw-mb-2 tw-font-headline tw-text-headline-lg">Upgrade Plan</h1>
+            <p class="tw-m-0 tw-text-body-lg tw-text-light-on-surface-variant">Unlock 10 free document downloads each day.</p>
+        </div>
+    </header>
 
-    @if (TempData["ErrorMessage"] != null)
+    @if (TempData["PaymentStatus"] is string status)
     {
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorMessage"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <p class="ud-search-feedback" role="status">@status</p>
+    }
+
+    @if (TempData["ErrorMessage"] is string error)
+    {
+        <p class="ud-document-notice" role="alert">@error</p>
+    }
+
+    @if (!available)
+    {
+        <div class="ud-document-notice tw-flex tw-items-center tw-gap-2" role="status">
+            <span class="material-symbols-outlined" aria-hidden="true">warning</span>
+            <strong>Payment is temporarily unavailable</strong>
         </div>
     }
 
-    @* Plan Card *@
-    <div class="row row-cols-1 row-cols-md-3 mb-3 text-center">
-        @* 1 month *@
-        <div class="col">
-            <div class="card mb-4 rounded-3 shadow-sm border-primary h-100">
-                <div class="card-header py-3 text-white bg-primary border-primary">
-                    <h4 class="my-0 fw-bold text-white">Basic VIP</h4>
-                </div>
-                <div class="card-body d-flex flex-column">
-                    <h1 class="card-title pricing-card-title">49,000<small class="text-muted fw-light">VNĐ</small><span class="fs-5 text-muted">/month</span></h1>
-                    <ul class="list-unstyled mt-3 mb-4 text-start ms-4 flex-grow-1">
-                        <li><strong>Free 10 downloads</strong> / day</li>
-                        <li>Downloads all documents</li>
-                    </ul>
-                    <a asp-controller="Payment" asp-action="CreatePayment" asp-route-planId="1" class="w-100 btn btn-lg btn-outline-primary fw-bold mt-auto">
-                        Buy Now
-                    </a>
-                </div>
-            </div>
-        </div>
-
-        @* 3 months *@
-        <div class="col">
-            <div class="card mb-4 rounded-3 shadow-lg border-primary h-100">
-                <div class="card-header py-3 text-white bg-primary border-primary position-relative">
-                    <span class="position-absolute top-0 start-50 translate-middle badge rounded-pill bg-warning text-dark border border-light">
-                        Popular
-                    </span>
-                    <h4 class="my-0 fw-bold text-white">Pro VIP</h4>
-                </div>
-                <div class="card-body bg-light d-flex flex-column">
-                    <h1 class="card-title pricing-card-title text-primary">119,000<small class="text-muted fw-light">VNĐ</small><span class="fs-5 text-muted">/3 months</span></h1>
-                    <p class="text-success fw-bold small">Save up to 28,000VNĐ</p>
-                    <ul class="list-unstyled mt-3 mb-4 text-start ms-4 flex-grow-1">
-                        <li><strong>Free 10 downloads</strong> / day</li>
-                        <li>Downloads all documents</li>
-                    </ul>
-                    <a asp-controller="Payment" asp-action="CreatePayment" asp-route-planId="2" class="w-100 btn btn-lg btn-primary fw-bold shadow mt-auto">
-                        Buy Now
-                    </a>
-                </div>
-            </div>
-        </div>
-
-        @* 1 year *@
-        <div class="col">
-            <div class="card mb-4 rounded-3 shadow-sm border-primary h-100">
-                <div class="card-header py-3 text-white bg-primary border-primary">
-                    <h4 class="my-0 fw-normal text-white">Ultimate VIP</h4>
-                </div>
-                <div class="card-body d-flex flex-column">
-                    <h1 class="card-title pricing-card-title">399,000<small class="text-muted fw-light">VNĐ</small><span class="fs-5 text-muted">/year</span></h1>
-                    <p class="text-success fw-bold small">Save up to 189,000VNĐ</p>
-                    <ul class="list-unstyled mt-3 mb-4 text-start ms-4 flex-grow-1">
-                        <li><strong>Free 10 downloads</strong> / day</li>
-                        <li>Download all documents</li>
-                    </ul>
-                    <a asp-controller="Payment" asp-action="CreatePayment" asp-route-planId="3" class="w-100 btn btn-lg btn-outline-primary fw-bold mt-auto">
-                        Buy Now
-                    </a>
-                </div>
-            </div>
-        </div>
+    <div class="ud-plan-grid">
+        @foreach (var plan in plans)
+        {
+            <section class="ud-plan @(plan.Id == 2 ? "ud-plan-emphasis" : null)" aria-labelledby="plan-@plan.Id">
+                <h2 id="plan-@plan.Id" class="tw-m-0 tw-font-title tw-text-title-lg">@plan.Name</h2>
+                <p class="tw-m-0 tw-font-mono tw-text-headline-md tw-text-light-primary">@plan.Price VNĐ</p>
+                <p class="tw-m-0 tw-text-body-md tw-text-light-on-surface-variant">Per @plan.Period</p>
+                @if (plan.Saving.Length > 0)
+                {
+                    <p class="tw-m-0 tw-text-body-sm tw-text-on-success-container">@plan.Saving</p>
+                }
+                <ul class="tw-my-2 tw-pl-5 tw-text-body-md">
+                    <li>Free 10 downloads per day</li>
+                    <li>Download all documents</li>
+                </ul>
+                <form asp-controller="Payment" asp-action="CreatePayment" method="post" class="tw-mb-0 tw-mt-auto">
+                    <button type="submit" name="planId" value="@plan.Id" class="ud-primary-button tw-w-full"
+                            disabled="@(!available)">Buy Now</button>
+                </form>
+            </section>
+        }
     </div>
-    
-    <div class="text-center mt-4">
-        <p class="text-muted small">Secure and 100% safe payment through VNPay gateway <br> <img src="https://vnpay.vn/s1/statics.vnpay.vn/2023/6/0oxhzjmxbksr1686814746087.png" alt="VNPay Logo" height="30" class="mt-2"></p>
-    </div>
+
+    <p class="tw-m-0 tw-text-center tw-text-body-sm tw-text-light-on-surface-variant">Payment is processed by VNPay.</p>
 </div>

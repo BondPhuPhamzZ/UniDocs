@@ -1,32 +1,26 @@
-# See https://aka.ms/customizecontainer to learn how to customize your debug container and how Visual Studio uses this Dockerfile to build your images for faster debugging.
-
-# Depending on the operating system of the host machines(s) that will build or run the containers, the image specified in the FROM statement may need to be changed.
-# For more information, please see https://aka.ms/containercompat
-
-# This stage is used when running from VS in fast mode (Default for Debug configuration)
-FROM mcr.microsoft.com/dotnet/aspnet:8.0-nanoserver-1809 AS base
+FROM mcr.microsoft.com/dotnet/aspnet:8.0-bookworm-slim AS base
 WORKDIR /app
 EXPOSE 8080
-EXPOSE 8081
+ENV DocumentStorage__Root=/var/lib/unidocs/documents
+ENV DataProtection__KeysPath=/var/lib/unidocs/keys
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends poppler-utils tesseract-ocr tesseract-ocr-eng tesseract-ocr-vie \
+    && pdftoppm -v \
+    && tesseract --list-langs | grep -Fx eng \
+    && tesseract --list-langs | grep -Fx vie \
+    && rm -rf /var/lib/apt/lists/* \
+    && install -d -m 0750 -o "$APP_UID" /var/lib/unidocs/documents \
+    && install -d -m 0700 -o "$APP_UID" /var/lib/unidocs/keys
+USER $APP_UID
 
-
-# This stage is used to build the service project
-FROM mcr.microsoft.com/dotnet/sdk:8.0-nanoserver-1809 AS build
+FROM mcr.microsoft.com/dotnet/sdk:8.0-bookworm-slim AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
-COPY ["UniDocs/UniDocs.csproj", "UniDocs/"]
-RUN dotnet restore "./UniDocs/UniDocs.csproj"
-COPY . .
-WORKDIR "/src/UniDocs"
-RUN dotnet build "./UniDocs.csproj" -c %BUILD_CONFIGURATION% -o /app/build
+COPY UniDocs/UniDocs.csproj UniDocs/
+RUN dotnet restore UniDocs/UniDocs.csproj
+COPY UniDocs/ UniDocs/
+RUN dotnet publish UniDocs/UniDocs.csproj -c "$BUILD_CONFIGURATION" --no-restore -o /app/publish -p:UseAppHost=false
 
-# This stage is used to publish the service project to be copied to the final stage
-FROM build AS publish
-ARG BUILD_CONFIGURATION=Release
-RUN dotnet publish "./UniDocs.csproj" -c %BUILD_CONFIGURATION% -o /app/publish /p:UseAppHost=false
-
-# This stage is used in production or when running from VS in regular mode (Default when not using the Debug configuration)
 FROM base AS final
-WORKDIR /app
-COPY --from=publish /app/publish .
+COPY --from=build /app/publish .
 ENTRYPOINT ["dotnet", "UniDocs.dll"]

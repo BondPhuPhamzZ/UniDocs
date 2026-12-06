@@ -1,0 +1,10 @@
+# Use with compose.yml: a Cloudflare Tunnel replaces Caddy as the public HTTPS entry.
+# No port is opened on this machine. The tunnel's public hostname must point to http://app:8080.
+services:
+  proxy:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment: !override
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?}
+    ports: !reset []
+    volumes: !reset []

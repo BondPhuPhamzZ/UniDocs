@@ -1,0 +1,16 @@
+#!/bin/sh
+# Inspect the Git index so partially staged files are checked exactly as committed.
+set -eu
+blocked='(^|/)(\.env(\..*)?|secrets\.json|appsettings\.Local\.json)$|\.(pfx|p12|pem|key)$'
+if git ls-files | grep -Eiq "$blocked"; then
+    echo "Commit blocked: a local secret file is staged." >&2
+    exit 1
+fi
+pattern='AIza[[:alnum:]_-]{35}|gh[pousr]_[[:alnum:]]{32,}|github_pat_[[:alnum:]_]{40,}|sk-[[:alnum:]_-]{20,}|-----BEGIN ([[:alnum:] ]+ )?PRIVATE KEY-----|"(GeminiApiKey|HashSecret|ApiSecret|Password)"[[:space:]]*:[[:space:]]*"[^"]+"|HashPassword\("[^"]+"\)|(Password|Pwd)=[^;"[:space:]]+'
+if git grep --cached -I -q -i -E "$pattern" -- .; then
+    echo "Commit blocked: possible credential in the staged tree. Check locally without printing its value." >&2
+    exit 1
+else
+    status=$?
+    [ "$status" = 1 ] || exit "$status"
+fi

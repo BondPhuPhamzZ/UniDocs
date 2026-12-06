@@ -24,7 +24,11 @@
 LICENSE
 README.md
 !**/.gitignore
-!.git/HEAD
-!.git/config
-!.git/packed-refs
-!.git/refs/heads/**
+**/.env.*
+**/secrets.json
+**/appsettings.Local.json
+**/*.pfx
+**/*.p12
+**/*.pem
+**/*.key
+**/wwwroot/uploads/**
