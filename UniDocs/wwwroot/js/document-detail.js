@@ -17,8 +17,8 @@ document.querySelector('#downloadForm')?.addEventListener('submit', async event 
         if (response.status === 409) {
             status.textContent = 'You have no downloads left.';
             const modal = document.querySelector('#outOfCreditsModal');
-            modal.addEventListener('hidden.bs.modal', () => button.focus(), { once: true });
-            bootstrap.Modal.getOrCreateInstance(modal).show();
+            modal.addEventListener('close', () => button.focus(), { once: true });
+            modal.showModal();
             return;
         }
 

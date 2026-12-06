@@ -1,3 +1,70 @@
+document.addEventListener('click', event => {
+    if (!(event.target instanceof Element)) return;
+    const opener = event.target.closest('[data-dialog-open]');
+    if (opener) {
+        const dialog = document.getElementById(opener.dataset.dialogOpen);
+        if (dialog instanceof HTMLDialogElement && !dialog.open) {
+            dialog.addEventListener('close', () => opener.focus(), { once: true });
+            dialog.showModal();
+        }
+        return;
+    }
+
+    const closer = event.target.closest('[data-dialog-close]');
+    if (closer) {
+        closer.closest('dialog')?.close();
+        return;
+    }
+
+    const dismiss = event.target.closest('[data-dismiss-notice]');
+    if (dismiss) dismiss.closest('[data-notice]')?.remove();
+});
+
+const profileTabs = document.querySelector('#profileTabs');
+if (profileTabs) {
+    const tabs = Array.from(profileTabs.querySelectorAll('[role=tab]'));
+    const selectTab = tab => {
+        for (const item of tabs) {
+            const selected = item === tab;
+            item.setAttribute('aria-selected', String(selected));
+            item.tabIndex = selected ? 0 : -1;
+            document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
+        }
+    };
+
+    profileTabs.addEventListener('click', event => {
+        const tab = event.target.closest('[role=tab]');
+        if (tabs.includes(tab)) selectTab(tab);
+    });
+
+    profileTabs.addEventListener('keydown', event => {
+        const current = tabs.indexOf(event.target);
+        if (current === -1) return;
+
+        let next;
+        switch (event.key) {
+            case 'ArrowRight':
+                next = (current + 1) % tabs.length;
+                break;
+            case 'ArrowLeft':
+                next = (current - 1 + tabs.length) % tabs.length;
+                break;
+            case 'Home':
+                next = 0;
+                break;
+            case 'End':
+                next = tabs.length - 1;
+                break;
+            default:
+                return;
+        }
+
+        event.preventDefault();
+        selectTab(tabs[next]);
+        tabs[next].focus();
+    });
+}
+
 
 window.addEventListener('pageshow', () => {
     for (const count of document.querySelectorAll('[data-download-count]')) {
