@@ -1,11 +1,9 @@
 module.exports = {
-  // Namespaced utilities can coexist with Bootstrap until P8.
   prefix: 'tw-',
   content: {
     relative: true,
     files: ['../Views/**/*.cshtml', '../Pages/**/*.cshtml', '../wwwroot/js/**/*.js'],
   },
-  corePlugins: { preflight: false },
   theme: {
     extend: {
       colors: {

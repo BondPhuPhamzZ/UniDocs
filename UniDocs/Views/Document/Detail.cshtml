@@ -75,7 +75,7 @@
 
                     @if (signedIn)
                     {
-                        <button type="button" class="ud-icon-button" data-bs-toggle="modal" data-bs-target="#reportForm"
+                        <button type="button" class="ud-icon-button" data-dialog-open="reportForm" aria-haspopup="dialog"
                                 title="Report document" aria-label="Report document">
                             <span class="material-symbols-outlined" aria-hidden="true">flag</span>
                         </button>
@@ -146,30 +146,26 @@
 
 @if (signedIn)
 {
-    <div class="modal fade" id="reportForm" tabindex="-1" aria-labelledby="reportFormLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content ud-document-dialog">
-                <div class="modal-header">
-                    <h2 id="reportFormLabel" class="tw-m-0 tw-font-headline tw-text-headline-sm">Report document</h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <form id="reportDocumentForm" asp-action="Report" asp-controller="Document" method="post" class="tw-m-0">
-                        <input type="hidden" name="DocumentId" value="@Model.Id" />
-                        <label for="reportReason" class="tw-mb-2 tw-block tw-font-label tw-text-label-lg">Reason</label>
-                        <select id="reportReason" name="Reason" class="ud-document-field tw-mb-3">
-                            <option>Incorrect content</option>
-                            <option>Copyright violated</option>
-                            <option>The document cannot be opened</option>
-                            <option>Not suitable content</option>
-                        </select>
-                        <button type="submit" class="ud-primary-button tw-w-full">Send</button>
-                    </form>
-                    <div id="reportStatus" class="ud-document-status" role="status"></div>
-                </div>
-            </div>
+    <dialog class="ud-native-dialog ud-document-dialog" id="reportForm" aria-labelledby="reportFormLabel">
+        <div class="ud-dialog-header">
+            <h2 id="reportFormLabel" class="tw-m-0 tw-font-headline tw-text-headline-sm">Report document</h2>
+            <button type="button" class="ud-icon-button" data-dialog-close aria-label="Close"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
         </div>
-    </div>
+        <div class="ud-dialog-body">
+            <form id="reportDocumentForm" asp-action="Report" asp-controller="Document" method="post" class="tw-m-0">
+                <input type="hidden" name="DocumentId" value="@Model.Id" />
+                <label for="reportReason" class="tw-mb-2 tw-block tw-font-label tw-text-label-lg">Reason</label>
+                <select id="reportReason" name="Reason" class="ud-document-field tw-mb-3">
+                    <option>Incorrect content</option>
+                    <option>Copyright violated</option>
+                    <option>The document cannot be opened</option>
+                    <option>Not suitable content</option>
+                </select>
+                <button type="submit" class="ud-primary-button tw-w-full">Send</button>
+            </form>
+            <div id="reportStatus" class="ud-document-status" role="status"></div>
+        </div>
+    </dialog>
 }
 
 <partial name="_OutOfCreditsModalPartial" />

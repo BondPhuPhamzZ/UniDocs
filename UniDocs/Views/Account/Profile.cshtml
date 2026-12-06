@@ -32,29 +32,29 @@
             </dl>
 
             <div class="ud-profile-actions">
-                <button type="button" class="ud-primary-button" data-bs-toggle="modal" data-bs-target="#updateProfileModal">Update profile</button>
-                <button type="button" class="ud-secondary-button" data-bs-toggle="modal" data-bs-target="#changePasswordModal">Change password</button>
+                <button type="button" class="ud-primary-button" data-dialog-open="updateProfileModal" aria-haspopup="dialog">Update profile</button>
+                <button type="button" class="ud-secondary-button" data-dialog-open="changePasswordModal" aria-haspopup="dialog">Change password</button>
             </div>
         </aside>
 
         <section class="ud-profile-shelf" aria-label="My library">
-            <ul class="nav nav-tabs ud-profile-tabs" id="profileTabs" role="tablist">
-                <li class="nav-item" role="presentation">
-                    <button type="button" id="uploaded-tab" class="nav-link active" data-bs-toggle="tab"
-                            data-bs-target="#tab-uploaded" role="tab" aria-controls="tab-uploaded" aria-selected="true">
+            <ul class="ud-profile-tabs" id="profileTabs" role="tablist">
+                <li role="presentation">
+                    <button type="button" id="uploaded-tab" class="ud-profile-tab"
+                            role="tab" aria-controls="tab-uploaded" aria-selected="true">
                         My docs <span>(@uploaded)</span>
                     </button>
                 </li>
-                <li class="nav-item" role="presentation">
-                    <button type="button" id="favorites-tab" class="nav-link" data-bs-toggle="tab"
-                            data-bs-target="#tab-saved" role="tab" aria-controls="tab-saved" aria-selected="false" tabindex="-1">
+                <li role="presentation">
+                    <button type="button" id="favorites-tab" class="ud-profile-tab"
+                            role="tab" aria-controls="tab-saved" aria-selected="false" tabindex="-1">
                         Favorites <span id="savedDocumentCount">(@savedCount)</span>
                     </button>
                 </li>
             </ul>
 
-            <div class="tab-content">
-                <div class="tab-pane fade show active" id="tab-uploaded" role="tabpanel" aria-labelledby="uploaded-tab" tabindex="0">
+            <div>
+                <div id="tab-uploaded" role="tabpanel" aria-labelledby="uploaded-tab" tabindex="0">
                     <div class="ud-profile-table" tabindex="0" role="region" aria-label="Uploaded documents table">
                         <table>
                             <thead>
@@ -106,7 +106,7 @@
                     </div>
                 </div>
 
-                <div class="tab-pane fade" id="tab-saved" role="tabpanel" aria-labelledby="favorites-tab" tabindex="0">
+                <div id="tab-saved" hidden role="tabpanel" aria-labelledby="favorites-tab" tabindex="0">
                     <p id="savedListStatus" class="ud-profile-feedback" role="status"></p>
                     <div class="ud-profile-table" tabindex="0" role="region" aria-label="Favorite documents table">
                         <table>
@@ -156,69 +156,61 @@
     </div>
 </div>
 
-<div class="modal fade" id="updateProfileModal" tabindex="-1" aria-labelledby="updateProfileTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content ud-document-dialog">
-            <form method="post" asp-controller="Account" asp-action="UpdateProfile">
-                <div class="modal-header">
-                    <h2 class="tw-m-0 tw-font-headline tw-text-headline-sm" id="updateProfileTitle">Update profile</h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body ud-form-fields">
-                    <div class="ud-form-columns">
-                        <div class="ud-form-field">
-                            <label for="profileLastName">Last name</label>
-                            <input id="profileLastName" name="LastName" class="ud-document-field" required value="@Model.LastName" maxlength="50" />
-                        </div>
-                        <div class="ud-form-field">
-                            <label for="profileFirstName">First name</label>
-                            <input id="profileFirstName" name="FirstName" class="ud-document-field" required value="@Model.FirstName" maxlength="50" />
-                        </div>
-                    </div>
-                    <div class="ud-form-field">
-                        <label for="profileUniversity">University</label>
-                        <input id="profileUniversity" name="University" class="ud-document-field" value="@Model.University" maxlength="100" />
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="ud-secondary-button" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="ud-primary-button">Save</button>
-                </div>
-            </form>
+<dialog class="ud-native-dialog ud-document-dialog" id="updateProfileModal" aria-labelledby="updateProfileTitle">
+    <form method="post" asp-controller="Account" asp-action="UpdateProfile">
+        <div class="ud-dialog-header">
+            <h2 class="tw-m-0 tw-font-headline tw-text-headline-sm" id="updateProfileTitle">Update profile</h2>
+            <button type="button" class="ud-icon-button" data-dialog-close aria-label="Close"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
         </div>
-    </div>
-</div>
+        <div class="ud-dialog-body ud-form-fields">
+            <div class="ud-form-columns">
+                <div class="ud-form-field">
+                    <label for="profileLastName">Last name</label>
+                    <input id="profileLastName" name="LastName" class="ud-document-field" required value="@Model.LastName" maxlength="50" />
+                </div>
+                <div class="ud-form-field">
+                    <label for="profileFirstName">First name</label>
+                    <input id="profileFirstName" name="FirstName" class="ud-document-field" required value="@Model.FirstName" maxlength="50" />
+                </div>
+            </div>
+            <div class="ud-form-field">
+                <label for="profileUniversity">University</label>
+                <input id="profileUniversity" name="University" class="ud-document-field" value="@Model.University" maxlength="100" />
+            </div>
+        </div>
+        <div class="ud-dialog-actions">
+            <button type="button" class="ud-secondary-button" data-dialog-close>Cancel</button>
+            <button type="submit" class="ud-primary-button">Save</button>
+        </div>
+    </form>
+</dialog>
 
-<div class="modal fade" id="changePasswordModal" tabindex="-1" aria-labelledby="changePasswordTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content ud-document-dialog">
-            <form method="post" asp-controller="Account" asp-action="ChangePassword">
-                <div class="modal-header">
-                    <h2 class="tw-m-0 tw-font-headline tw-text-headline-sm" id="changePasswordTitle">Password change</h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body ud-form-fields">
-                    <div class="ud-form-field">
-                        <label for="CurrentPassword">Current password</label>
-                        <input id="CurrentPassword" type="password" name="CurrentPassword" class="ud-document-field" autocomplete="current-password" required />
-                    </div>
-                    <div class="ud-form-field">
-                        <label for="NewPassword">New password</label>
-                        <input id="NewPassword" type="password" name="NewPassword" class="ud-document-field" autocomplete="new-password" required minlength="8" maxlength="72" />
-                    </div>
-                    <div class="ud-form-field">
-                        <label for="ConfirmNewPassword">Confirm new password</label>
-                        <input id="ConfirmNewPassword" type="password" name="ConfirmNewPassword" class="ud-document-field" autocomplete="new-password" required minlength="8" maxlength="72" />
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="ud-secondary-button" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="ud-primary-button">Save</button>
-                </div>
-            </form>
+<dialog class="ud-native-dialog ud-document-dialog" id="changePasswordModal" aria-labelledby="changePasswordTitle">
+    <form method="post" asp-controller="Account" asp-action="ChangePassword">
+        <div class="ud-dialog-header">
+            <h2 class="tw-m-0 tw-font-headline tw-text-headline-sm" id="changePasswordTitle">Password change</h2>
+            <button type="button" class="ud-icon-button" data-dialog-close aria-label="Close"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
         </div>
-    </div>
-</div>
+        <div class="ud-dialog-body ud-form-fields">
+            <div class="ud-form-field">
+                <label for="CurrentPassword">Current password</label>
+                <input id="CurrentPassword" type="password" name="CurrentPassword" class="ud-document-field" autocomplete="current-password" required />
+            </div>
+            <div class="ud-form-field">
+                <label for="NewPassword">New password</label>
+                <input id="NewPassword" type="password" name="NewPassword" class="ud-document-field" autocomplete="new-password" required minlength="8" maxlength="72" />
+            </div>
+            <div class="ud-form-field">
+                <label for="ConfirmNewPassword">Confirm new password</label>
+                <input id="ConfirmNewPassword" type="password" name="ConfirmNewPassword" class="ud-document-field" autocomplete="new-password" required minlength="8" maxlength="72" />
+            </div>
+        </div>
+        <div class="ud-dialog-actions">
+            <button type="button" class="ud-secondary-button" data-dialog-close>Cancel</button>
+            <button type="submit" class="ud-primary-button">Save</button>
+        </div>
+    </form>
+</dialog>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

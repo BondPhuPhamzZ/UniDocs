@@ -1,21 +1,17 @@
-<div class="modal fade" id="outOfCreditsModal" tabindex="-1" aria-labelledby="outOfCreditsModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content ud-document-dialog">
-            <div class="modal-header">
-                <h2 class="tw-m-0 tw-font-headline tw-text-headline-sm" id="outOfCreditsModalLabel">Out of Credits</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
+<dialog class="ud-native-dialog ud-document-dialog" id="outOfCreditsModal" aria-labelledby="outOfCreditsModalLabel">
+    <div class="ud-dialog-header">
+        <h2 class="tw-m-0 tw-font-headline tw-text-headline-sm" id="outOfCreditsModalLabel">Out of Credits</h2>
+        <button type="button" class="ud-icon-button" data-dialog-close aria-label="Close"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+    </div>
 
-            <div class="modal-body">
-                <h3 class="tw-mb-2 tw-font-title tw-text-title-lg">You've reached your download limit</h3>
-                <p class="tw-mb-gutter-md tw-text-body-md tw-text-light-on-surface-variant">
-                    Your current credit balance is <strong>0</strong>. You need credits to download study materials. What would you like to do?
-                </p>
-                <div class="tw-flex tw-flex-wrap tw-gap-2">
-                    <a asp-controller="Document" asp-action="Upload" class="ud-primary-button">Upload to Earn (+2 Credits)</a>
-                    <a asp-controller="Payment" asp-action="Pricing" class="ud-secondary-button">Upgrade Plan</a>
-                </div>
-            </div>
+    <div class="ud-dialog-body">
+        <h3 class="tw-mb-2 tw-font-title tw-text-title-lg">You've reached your download limit</h3>
+        <p class="tw-mb-gutter-md tw-text-body-md tw-text-light-on-surface-variant">
+            Your current credit balance is <strong>0</strong>. You need credits to download study materials. What would you like to do?
+        </p>
+        <div class="tw-flex tw-flex-wrap tw-gap-2">
+            <a asp-controller="Document" asp-action="Upload" class="ud-primary-button">Upload to Earn (+2 Credits)</a>
+            <a asp-controller="Payment" asp-action="Pricing" class="ud-secondary-button">Upgrade Plan</a>
         </div>
     </div>
-</div>
+</dialog>
