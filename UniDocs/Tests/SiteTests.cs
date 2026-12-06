@@ -412,6 +412,36 @@ public sealed class SiteTests(SiteFixture site) : IClassFixture<SiteFixture>
     }
 
     [SqlFact]
+    public async Task AdministratorCanSeeUnsignedVnPayQueryErrorsWithoutSettlingTheOrder()
+    {
+        var user = await site.AddUser();
+        var order = await AddOrder(user, DateTime.UtcNow.AddHours(-1));
+        var admin = await site.SignIn(await site.AddUser(RoleEnum.Admin));
+
+        var result = await Check("""{"vnp_ResponseCode":"99","vnp_Message":"Unexpected error"}""");
+        Assert.Contains("VNPay could not answer this check (code 99: Unexpected error). The order was not changed.", result);
+
+        const string prefix = "Unexpected error ";
+        var suffix = new string('x', 200 - prefix.Length);
+        var message = prefix.Insert(10, "\r\n\u0007") + suffix + "discarded suffix";
+        result = await Check(JsonSerializer.Serialize(new { vnp_ResponseCode = "99", vnp_Message = message }));
+        Assert.Contains($"(code 99: {prefix}{suffix}). The order was not changed.", result);
+        Assert.DoesNotContain("discarded suffix", result);
+
+        var pending = await site.Db(db => db.VnPayOrders.AsNoTracking().SingleAsync(o => o.Reference == order.Reference));
+        Assert.Null(pending.CompletedAtUtc);
+        Assert.False(pending.Succeeded);
+        Assert.Null((await site.Reload(user)).VipExpirationDate);
+
+        async Task<string> Check(string reply)
+        {
+            site.VnPayReply = (_, _) => reply;
+            await admin.Post($"/Admin/Payments?handler=Check&reference={order.Reference}", [], "/Admin/Courses");
+            return await admin.Client.GetStringAsync("/Admin/Payments");
+        }
+    }
+
+    [SqlFact]
     public async Task OpenOrdersAreNotCheckedWhileTheCustomerCanStillPay()
     {
         var order = await AddOrder(await site.AddUser(), DateTime.UtcNow);
