@@ -59,8 +59,11 @@ namespace UniDocs
                 client.Timeout = TimeSpan.FromSeconds(35);
             }).RedactLoggedHeaders(new[] { "x-goog-api-key" })
               .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
-            builder.Services.AddHttpClient(VnPaySettlement.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(20))
-                .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+            builder.Services.AddHttpClient(VnPaySettlement.HttpClientName, client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(20);
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("UniDocs/1.0");
+            }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
             builder.Services.AddScoped<VnPaySettlement>();
             builder.Services.AddRateLimiter(RequestLimits.Configure);
             builder.Services.AddHealthChecks().AddCheck<ReadinessCheck>("ready");
