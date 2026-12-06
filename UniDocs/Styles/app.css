@@ -685,4 +685,110 @@
     .ud-plan button:disabled {
         @apply tw-cursor-not-allowed tw-border-light-outline-variant tw-bg-light-surface-container-high tw-text-light-on-surface-variant;
     }
+
+    .ud-admin-header,
+    .ud-admin-layout {
+        @apply tw-mx-auto tw-w-full tw-max-w-[1440px] tw-px-gutter-md lg:tw-px-gutter-xl;
+    }
+
+    .ud-admin-header {
+        @apply tw-flex tw-min-h-16 tw-flex-wrap tw-items-center tw-justify-between tw-gap-2 tw-py-3 tw-font-body;
+    }
+
+    .ud-admin-layout {
+        @apply tw-grid tw-flex-1 tw-items-start tw-gap-gutter-md tw-py-gutter-md tw-font-body tw-text-light-on-surface lg:tw-grid-cols-[minmax(13rem,1fr)_minmax(0,4fr)] lg:tw-gap-gutter-lg lg:tw-py-gutter-xl;
+    }
+
+    .ud-admin-nav {
+        @apply tw-grid tw-min-w-0 tw-grid-cols-2 tw-gap-2 tw-rounded-md tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-p-2 lg:tw-sticky lg:tw-top-24 lg:tw-flex lg:tw-flex-col;
+    }
+
+    .ud-admin-nav a {
+        @apply tw-inline-flex tw-min-h-11 tw-shrink-0 tw-items-center tw-gap-2 tw-rounded tw-px-3 tw-font-label tw-text-label-md tw-text-light-on-surface tw-no-underline hover:tw-bg-light-surface-container-low hover:tw-text-light-primary;
+    }
+
+    .ud-admin-nav a[aria-current="page"] {
+        @apply tw-bg-light-secondary-container tw-text-light-on-secondary-container;
+    }
+
+    .ud-admin-layout :focus-visible {
+        @apply tw-outline tw-outline-2 tw-outline-offset-2 tw-outline-light-primary;
+    }
+
+    .ud-admin-content {
+        @apply tw-flex tw-min-w-0 tw-flex-col tw-gap-gutter-md;
+    }
+
+    .ud-admin-heading {
+        @apply tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-gutter-md tw-rounded-lg tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-low tw-p-gutter-md lg:tw-p-gutter-lg;
+    }
+
+    .ud-admin-heading h1 {
+        @apply tw-m-0 tw-font-headline tw-text-headline-lg;
+    }
+
+    .ud-admin-stats {
+        @apply tw-m-0 tw-flex tw-flex-wrap tw-gap-3;
+    }
+
+    .ud-admin-stats > div {
+        @apply tw-rounded tw-bg-light-surface-container-lowest tw-px-3 tw-py-2;
+    }
+
+    .ud-admin-stats dt {
+        @apply tw-text-label-md tw-text-light-on-surface-variant;
+    }
+
+    .ud-admin-stats dd {
+        @apply tw-m-0 tw-font-mono tw-text-title-lg tw-text-light-primary;
+    }
+
+    .ud-admin-table {
+        @apply tw-max-h-[65vh] tw-rounded-md tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest;
+    }
+
+    .ud-admin-table table {
+        @apply tw-min-w-[43rem];
+    }
+
+    .ud-admin-table th {
+        @apply tw-sticky tw-top-0;
+    }
+
+    .ud-admin-table .text-warning {
+        color: #78350F !important;
+    }
+
+    .ud-admin-table code {
+        @apply tw-break-all tw-font-mono tw-text-light-primary;
+    }
+
+    .ud-admin-card {
+        @apply tw-flex tw-min-w-0 tw-flex-col tw-items-start tw-gap-3 tw-rounded-md tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-p-gutter-md;
+    }
+
+    .ud-admin-card > div {
+        @apply tw-w-full;
+    }
+
+    .ud-admin-actions {
+        @apply tw-flex tw-items-center tw-gap-2;
+    }
+
+    .ud-admin-pill {
+        @apply tw-inline-flex tw-w-fit tw-whitespace-nowrap tw-rounded-full tw-bg-light-secondary-container tw-px-2 tw-py-1 tw-font-label tw-text-label-md tw-text-light-on-secondary-container;
+    }
+
+    .ud-admin-positive {
+        @apply tw-bg-success-container tw-text-on-success-container;
+    }
+
+    .ud-admin-negative,
+    .ud-admin-danger {
+        @apply tw-bg-light-error-container tw-text-light-on-error-container;
+    }
+
+    .ud-admin-pending {
+        @apply tw-bg-warning-container tw-text-on-warning-container;
+    }
 }

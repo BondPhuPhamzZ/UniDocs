@@ -1,80 +1,60 @@
-<!doctype html>
-<html lang="en">
 @{
     var currentPage = ViewContext.RouteData.Values["page"]?.ToString();
+    var navigation = new[]
+    {
+        (Page: "/Admin/Dashboard", Label: "Reported Documents", Icon: "flag"),
+        (Page: "/Admin/Users", Label: "User Management", Icon: "groups"),
+        (Page: "/Admin/Courses", Label: "Course Management", Icon: "school"),
+        (Page: "/Admin/Payments", Label: "VIP Payments", Icon: "payments")
+    };
 }
+<!doctype html>
+<html lang="en">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - UniDocs Admin</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400..700&amp;family=Schibsted+Grotesk:wght@400..700&amp;family=Source+Code+Pro:wght@400..600&amp;display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&amp;icon_names=add,admin_panel_settings,arrow_back,delete,edit,flag,groups,payments,school&amp;display=block" />
     <link rel="stylesheet" href="~/css/style.css" asp-append-version="true" />
-    <style>
-        .list-group-item.active {
-            background-color: var(--bs-primary) !important;
-            border-color: var(--bs-primary) !important;
-            color: #fff !important;
-        }
-    </style>
+    <link rel="stylesheet" href="~/css/unidocs.css" asp-append-version="true" />
 </head>
-<body class="d-flex flex-column min-vh-100">
-    @* Navbar Admin *@
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm sticky-top" style="z-index: 1000;">
-        <div class="container-fluid px-4">
-            <a class="navbar-brand d-flex align-items-center text-white" asp-page="/Admin/Dashboard">
-                <i class="bi bi-journal-text fs-3 me-2 text-white"></i>
-                <strong class="text-white">Admin</strong>
+<body class="tw-flex tw-min-h-screen tw-flex-col">
+    <a href="#admin-content" class="ud-skip-link">Skip to content</a>
+
+    <header class="ud-header">
+        <div class="ud-admin-header">
+            <a asp-page="/Admin/Dashboard" class="ud-brand">
+                <span class="material-symbols-outlined" aria-hidden="true">admin_panel_settings</span>
+                UniDocs Admin
             </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarContent">
-                <div class="ms-auto d-flex align-items-center gap-3">
-                    <span class="text-light small">Welcome, <strong>Admin</strong>!</span>
-
-                    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-light btn-sm px-3 fw-medium">
-                        Back to Home
-                    </a>
-                </div>
-            </div>
+            <a asp-controller="Home" asp-action="Index" class="ud-secondary-button">
+                <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+                Back to Home
+            </a>
         </div>
-    </nav>
+    </header>
 
-    @* Layout chính *@
-    <div class="container-fluid px-4 py-4 flex-grow-1">
-        <div class="row">
-
-           @* Tái sử dụng Sidebar quản trị *@
-            <div class="col-lg-3 col-xxl-2 mb-4">
-                <div class="list-group shadow-sm flex-row flex-lg-column overflow-x-auto text-nowrap pb-2 pb-lg-0" style="scrollbar-width: thin;">
-                    <a asp-page="/Admin/Dashboard" class="list-group-item list-group-item-action @(currentPage == "/Admin/Dashboard" ? "active" : "")">
-                        Reported Documents
-                    </a>
-                    <a asp-page="/Admin/Users" class="list-group-item list-group-item-action @(currentPage == "/Admin/Users" ? "active" : "")">
-                        User Management
-                    </a>
-                    <a asp-page="/Admin/Courses" class="list-group-item list-group-item-action @(currentPage == "/Admin/Courses" ? "active" : "")">
-                        Course Management
-                    </a>
-                    <a asp-page="/Admin/Payments" class="list-group-item list-group-item-action @(currentPage == "/Admin/Payments" ? "active" : "")">
-                        VIP Payments
-                    </a>
-                </div>
-            </div>
-
-            <div class="col-lg-9 col-xxl-10">
-                @RenderBody()
-            </div>
-
-        </div>
+    <div class="ud-admin-layout">
+        <nav class="ud-admin-nav" aria-label="Administration">
+            @foreach (var entry in navigation)
+            {
+                <a asp-page="@entry.Page" aria-current="@(currentPage == entry.Page ? "page" : null)">
+                    <span class="material-symbols-outlined" aria-hidden="true">@entry.Icon</span>
+                    @entry.Label
+                </a>
+            }
+        </nav>
+        <main id="admin-content" tabindex="-1" class="ud-admin-content">
+            @RenderBody()
+        </main>
     </div>
 
-    @* Footer *@
-    <footer class="bg-primary text-light py-3 mt-auto">
-        <div class="container text-center">
-            <p class="small text-white-50 mb-0">© 2026 UniDocs Admin Panel.</p>
-        </div>
+    <footer class="ud-footer">
+        <p class="tw-m-0 tw-text-body-sm tw-text-light-on-surface-variant">© 2026 UniDocs Admin Panel.</p>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
