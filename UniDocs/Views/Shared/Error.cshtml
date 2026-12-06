@@ -1,20 +1,25 @@
-﻿@{
+@{
     ViewData["Title"] = "Error " + ViewBag.ErrorCode;
+    var code = (int)ViewBag.ErrorCode;
+    var icon = code switch
+    {
+        400 => "rotate_right",
+        403 => "lock",
+        404 => "find_in_page",
+        413 => "description",
+        429 => "hourglass_top",
+        _ => "warning"
+    };
 }
 
-<div class="container d-flex justify-content-center align-items-center" style="min-height: 70vh;">
-    <div class="text-center p-5 bg-white shadow rounded" style="max-width: 600px;">
-
-        <i class="bi @ViewBag.ErrorIcon" style="font-size: 6rem;"></i>
-
-        <h1 class="display-1 fw-bold text-secondary mt-3">@ViewBag.ErrorCode</h1>
-
-        <h3 class="mb-3 fw-bold">@ViewBag.ErrorTitle</h3>
-
-        <p class="text-muted fs-5 mb-4">
-            @ViewBag.ErrorMessage
-        </p>
-
-        <a asp-controller="Home" asp-action="Index" class="btn btn-primary px-4 fw-bold">Back to Home</a>
-    </div>
+<div class="ud-error">
+    <section class="ud-error-card" aria-labelledby="error-title">
+        <span class="ud-error-icon" aria-hidden="true">
+            <span class="material-symbols-outlined">@icon</span>
+        </span>
+        <p class="tw-m-0 tw-font-mono tw-text-headline-lg tw-text-light-primary tw-tabular-nums">@code</p>
+        <h1 class="tw-m-0 tw-font-headline tw-text-headline-md tw-text-light-on-surface" id="error-title">@ViewBag.ErrorTitle</h1>
+        <p class="tw-m-0 tw-text-body-lg tw-text-light-on-surface-variant">@ViewBag.ErrorMessage</p>
+        <a asp-controller="Home" asp-action="Index" class="ud-primary-button">Back to Home</a>
+    </section>
 </div>

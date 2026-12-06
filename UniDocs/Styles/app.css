@@ -1,0 +1,875 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* When a view uses symbols, its layout loads only the names it renders. */
+@layer components {
+    .material-symbols-outlined {
+        font-family: 'Material Symbols Outlined';
+        font-weight: normal;
+        font-style: normal;
+        font-size: 1.25rem;
+        line-height: 1;
+        letter-spacing: normal;
+        text-transform: none;
+        white-space: nowrap;
+        word-wrap: normal;
+        direction: ltr;
+        display: inline-block;
+        font-feature-settings: 'liga';
+        -webkit-font-smoothing: antialiased;
+    }
+
+    .ud-header,
+    .ud-footer,
+    .ud-mobile-nav,
+    .ud-error {
+        @apply tw-font-body;
+    }
+
+    .ud-header {
+        @apply tw-sticky tw-top-0 tw-z-30 tw-border-0 tw-border-b tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-text-light-on-surface;
+    }
+
+    .ud-header-inner {
+        @apply tw-mx-auto tw-grid tw-max-w-[1440px] tw-items-center tw-gap-x-2 tw-gap-y-3 tw-px-gutter-md tw-py-3 lg:tw-gap-x-gutter-lg lg:tw-px-gutter-xl;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "brand account"
+            "search search";
+    }
+
+    @media (min-width: 64rem) {
+        .ud-header-inner {
+            grid-template-columns: auto auto minmax(0, 1fr) auto;
+            grid-template-areas: "brand links search account";
+        }
+    }
+
+    .ud-brand {
+        @apply tw-inline-flex tw-w-fit tw-items-center tw-gap-1 tw-whitespace-nowrap tw-font-display tw-text-headline-sm tw-text-light-primary tw-no-underline sm:tw-gap-2 sm:tw-text-headline-md;
+        grid-area: brand;
+    }
+
+    .ud-brand .material-symbols-outlined {
+        @apply tw-text-2xl;
+    }
+
+    .ud-primary-nav {
+        @apply tw-hidden tw-items-center tw-gap-gutter-md lg:tw-flex;
+        grid-area: links;
+    }
+
+    .ud-primary-nav a {
+        @apply tw-inline-flex tw-min-h-11 tw-items-center tw-border-0 tw-border-b-2 tw-border-solid tw-border-transparent tw-font-label tw-text-label-lg tw-text-light-on-surface-variant tw-no-underline;
+    }
+
+    .ud-primary-nav a:hover,
+    .ud-primary-nav a[aria-current="page"] {
+        @apply tw-border-light-primary tw-text-light-primary;
+    }
+
+    .ud-header-search {
+        @apply tw-mx-auto tw-my-0 tw-flex tw-min-h-11 tw-w-full tw-max-w-lg tw-items-center tw-gap-2 tw-rounded-full tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-low tw-py-1 tw-pl-3 tw-pr-1 tw-text-light-on-surface-variant;
+        grid-area: search;
+    }
+
+    .ud-header-search:focus-within {
+        @apply tw-border-light-primary;
+    }
+
+    .ud-header-search input {
+        @apply tw-min-w-0 tw-flex-1 tw-border-0 tw-bg-transparent tw-p-1 tw-text-body-md tw-text-light-on-surface placeholder:tw-text-light-on-surface-variant;
+        font-family: inherit;
+    }
+
+    .ud-account {
+        @apply tw-flex tw-items-center tw-justify-end tw-gap-1 sm:tw-gap-2;
+        grid-area: account;
+    }
+
+    .ud-primary-button,
+    .ud-secondary-button,
+    .ud-icon-button,
+    .ud-avatar {
+        @apply tw-inline-flex tw-min-h-10 tw-shrink-0 tw-items-center tw-justify-center tw-gap-1 tw-rounded-full tw-border tw-border-solid tw-border-transparent tw-px-3 tw-font-label tw-text-label-md tw-no-underline;
+    }
+
+    .ud-primary-button,
+    .ud-avatar {
+        @apply tw-bg-light-primary tw-text-light-on-primary hover:tw-bg-light-primary-container hover:tw-text-light-on-primary;
+    }
+
+    .ud-secondary-button,
+    .ud-icon-button {
+        @apply tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-text-light-primary hover:tw-bg-light-surface-container-low hover:tw-text-light-primary;
+    }
+
+    .ud-icon-button,
+    .ud-avatar {
+        @apply tw-w-9 tw-p-0 sm:tw-w-10;
+    }
+
+    .ud-header-search .ud-search-button {
+        @apply tw-min-h-9;
+    }
+
+    .ud-credits,
+    .ud-vip {
+        @apply tw-inline-flex tw-shrink-0 tw-items-center tw-gap-1 tw-whitespace-nowrap tw-rounded-full tw-px-2 tw-py-1 tw-font-label tw-text-label-md;
+    }
+
+    .ud-credits {
+        @apply tw-bg-light-secondary-container tw-text-light-on-secondary-container;
+    }
+
+    .ud-vip {
+        @apply tw-bg-vip tw-text-on-vip;
+    }
+
+    .ud-credits .material-symbols-outlined,
+    .ud-vip .material-symbols-outlined {
+        @apply tw-text-sm;
+    }
+
+    .ud-vip .material-symbols-outlined {
+        @apply tw-hidden sm:tw-inline-block;
+    }
+
+    .ud-footer {
+        @apply tw-border-0 tw-border-t tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-px-gutter-md tw-py-gutter-lg tw-text-center tw-text-light-on-surface;
+    }
+
+    .ud-mobile-nav {
+        @apply tw-sticky tw-bottom-0 tw-z-30 tw-grid tw-grid-cols-4 tw-border-0 tw-border-t tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest lg:tw-hidden;
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .ud-mobile-nav a {
+        @apply tw-flex tw-min-h-14 tw-flex-col tw-items-center tw-justify-center tw-gap-0.5 tw-border-0 tw-border-t-2 tw-border-solid tw-border-transparent tw-font-label tw-text-label-md tw-text-light-on-surface-variant tw-no-underline;
+    }
+
+    .ud-mobile-nav a:hover,
+    .ud-mobile-nav a[aria-current="page"] {
+        @apply tw-border-light-primary tw-bg-light-surface-container-low tw-text-light-primary;
+    }
+
+    .ud-header :focus-visible,
+    .ud-mobile-nav :focus-visible,
+    .ud-error :focus-visible,
+    .ud-skip-link:focus-visible {
+        @apply tw-outline tw-outline-2 tw-outline-offset-2 tw-outline-light-primary;
+    }
+
+    .ud-mobile-nav :focus-visible {
+        @apply -tw-outline-offset-4;
+    }
+
+    .ud-skip-link {
+        @apply tw-sr-only focus:tw-not-sr-only focus:tw-fixed focus:tw-left-3 focus:tw-top-3 focus:tw-z-50 focus:tw-rounded focus:tw-bg-light-primary focus:tw-p-3 focus:tw-text-light-on-primary;
+    }
+
+    .ud-error {
+        @apply tw-grid tw-min-h-[65vh] tw-place-items-center tw-bg-light-surface tw-px-gutter-md tw-py-gutter-xl;
+    }
+
+    .ud-error-card {
+        @apply tw-flex tw-w-full tw-max-w-lg tw-flex-col tw-items-center tw-gap-gutter-md tw-rounded-lg tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-p-gutter-lg tw-text-center sm:tw-p-gutter-xl;
+    }
+
+    .ud-error-icon {
+        @apply tw-grid tw-h-16 tw-w-16 tw-place-items-center tw-rounded-full tw-bg-light-surface-container-low tw-text-light-primary;
+    }
+
+    .ud-error-icon .material-symbols-outlined {
+        @apply tw-text-[32px];
+    }
+
+    .ud-home {
+        @apply tw-mx-auto tw-flex tw-max-w-[1440px] tw-flex-col tw-gap-gutter-lg tw-px-gutter-md tw-py-gutter-md tw-font-body tw-text-light-on-surface lg:tw-gap-gutter-xl lg:tw-px-gutter-xl lg:tw-py-gutter-xl;
+    }
+
+    .ud-home-hero {
+        @apply tw-grid tw-items-center tw-gap-gutter-lg tw-rounded-lg tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-low tw-p-gutter-md lg:tw-grid-cols-12 lg:tw-p-gutter-xl;
+    }
+
+    .ud-home-hero > div {
+        @apply lg:tw-col-span-7;
+    }
+
+    .ud-home-hero > div:only-child {
+        @apply lg:tw-col-span-12;
+    }
+
+    .ud-study-label {
+        @apply tw-mb-3 tw-inline-flex tw-items-center tw-gap-1 tw-rounded-full tw-bg-light-tertiary-container tw-px-3 tw-py-1 tw-font-label tw-text-label-md tw-text-light-on-tertiary-container;
+    }
+
+    .ud-study-label .material-symbols-outlined {
+        @apply tw-text-base;
+    }
+
+    .ud-home-shortcuts {
+        @apply tw-hidden tw-min-w-0 tw-space-y-3 tw-rounded-md tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-p-gutter-md lg:tw-col-span-5 lg:tw-block;
+    }
+
+    .ud-section-heading {
+        @apply tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-gutter-sm;
+    }
+
+    .ud-section-heading a {
+        @apply tw-font-label tw-text-label-md tw-text-light-primary tw-underline tw-underline-offset-2;
+    }
+
+    .ud-course-shortcut {
+        @apply tw-flex tw-h-full tw-flex-col tw-gap-1 tw-rounded tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface tw-p-3 tw-text-light-on-surface tw-no-underline hover:tw-border-light-primary hover:tw-text-light-primary;
+    }
+
+    .ud-home-empty {
+        @apply tw-m-0 tw-rounded-lg tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-p-gutter-lg tw-text-body-lg tw-text-light-on-surface-variant;
+    }
+
+    .ud-document-grid {
+        @apply tw-m-0 tw-grid tw-list-none tw-grid-cols-1 tw-gap-gutter-md tw-p-0 sm:tw-grid-cols-2 lg:tw-grid-cols-4;
+    }
+
+    .ud-document-card,
+    .ud-course-card {
+        @apply tw-flex tw-h-full tw-w-full tw-overflow-hidden tw-rounded-md tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-font-body tw-text-light-on-surface tw-no-underline hover:tw-border-light-primary hover:tw-text-light-on-surface;
+    }
+
+    .ud-document-card {
+        @apply tw-min-h-28 sm:tw-flex-col;
+    }
+
+    .ud-document-cover {
+        @apply tw-relative tw-grid tw-w-24 tw-shrink-0 tw-place-items-center tw-overflow-hidden tw-border-0 tw-border-r tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-low tw-text-light-primary sm:tw-h-[9.75rem] sm:tw-w-full sm:tw-border-b sm:tw-border-r-0;
+    }
+
+    .ud-document-cover .material-symbols-outlined {
+        @apply tw-text-3xl;
+    }
+
+    .ud-document-cover .document-card-image {
+        @apply tw-invisible tw-absolute tw-inset-0 tw-h-full tw-w-full tw-box-border tw-bg-light-surface-container-low tw-object-contain tw-p-2 sm:tw-p-3;
+    }
+
+    .ud-document-cover .document-card-image.loaded {
+        @apply tw-visible;
+    }
+
+    .ud-document-card-content {
+        @apply tw-flex tw-min-w-0 tw-flex-1 tw-flex-col tw-items-start tw-gap-1 tw-p-3;
+    }
+
+    .ud-document-card-content p {
+        @apply tw-w-full;
+    }
+
+    .ud-file-type {
+        @apply tw-inline-flex tw-rounded-sm tw-bg-light-secondary-container tw-px-2 tw-py-0.5 tw-font-mono tw-text-label-sm tw-text-light-on-secondary-container;
+    }
+
+    .ud-file-type-pdf {
+        @apply tw-bg-light-error-container tw-text-light-on-error-container;
+    }
+
+    .ud-download-count {
+        @apply tw-mt-auto tw-inline-flex tw-items-center tw-gap-1 tw-pt-1 tw-font-mono tw-text-label-md tw-text-light-on-surface-variant;
+    }
+
+    .ud-download-count .material-symbols-outlined {
+        @apply tw-text-base;
+    }
+
+    .ud-course-card {
+        @apply tw-flex-col tw-gap-2 tw-p-gutter-md;
+    }
+
+    .ud-course-card-icon {
+        @apply tw-grid tw-h-10 tw-w-10 tw-place-items-center tw-rounded tw-bg-light-surface-container-low tw-text-light-primary;
+    }
+
+    .ud-course-card-footer {
+        @apply tw-mt-auto tw-flex tw-items-center tw-justify-between tw-gap-gutter-sm tw-border-0 tw-border-t tw-border-solid tw-border-light-outline-variant tw-pt-3 tw-text-body-sm tw-text-light-on-surface-variant;
+    }
+
+    .ud-pagination {
+        @apply tw-my-4 tw-flex tw-flex-wrap tw-items-center tw-justify-center tw-gap-3 tw-font-body tw-text-body-md tw-text-light-on-surface;
+    }
+
+    .ud-pagination a {
+        @apply tw-min-h-10 tw-rounded-full tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-px-3 tw-py-2 tw-font-label tw-text-label-md tw-text-light-primary hover:tw-border-light-primary hover:tw-bg-light-surface-container-low hover:tw-text-light-primary;
+    }
+
+    .ud-home :focus-visible,
+    .ud-document-card:focus-visible,
+    .ud-course-card:focus-visible,
+    .ud-pagination :focus-visible {
+        @apply tw-outline tw-outline-2 tw-outline-offset-2 tw-outline-light-primary;
+    }
+
+    .ud-library-page {
+        @apply tw-mx-auto tw-flex tw-max-w-[1440px] tw-flex-col tw-gap-gutter-lg tw-px-gutter-md tw-py-gutter-lg tw-font-body tw-text-light-on-surface lg:tw-px-gutter-xl lg:tw-py-gutter-xl;
+    }
+
+    .ud-library-heading {
+        @apply tw-flex tw-flex-wrap tw-items-end tw-justify-between tw-gap-gutter-md tw-rounded-lg tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-low tw-p-gutter-md lg:tw-p-gutter-lg;
+    }
+
+    .ud-library-heading > * {
+        @apply tw-min-w-0;
+    }
+
+    .ud-library-grid {
+        @apply tw-m-0 tw-grid tw-list-none tw-grid-cols-1 tw-gap-gutter-md tw-p-0 sm:tw-grid-cols-2 lg:tw-grid-cols-3;
+    }
+
+    .ud-course-results .ud-library-grid {
+        @apply lg:tw-grid-cols-2 xl:tw-grid-cols-3;
+    }
+
+    .ud-filter-form {
+        @apply tw-m-0 tw-flex tw-w-full tw-max-w-lg tw-items-center tw-gap-1 tw-rounded-full tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-p-1;
+    }
+
+    .ud-filter-form:focus-within {
+        @apply tw-border-light-primary;
+    }
+
+    .ud-filter-form input {
+        @apply tw-min-w-0 tw-flex-1 tw-border-0 tw-bg-transparent tw-px-3 tw-py-2 tw-text-body-md tw-text-light-on-surface placeholder:tw-text-light-on-surface-variant;
+        font-family: inherit;
+    }
+
+    .ud-course-detail {
+        @apply tw-grid tw-items-start tw-gap-gutter-lg lg:tw-grid-cols-[minmax(15rem,1fr)_minmax(0,3fr)];
+    }
+
+    .ud-course-results {
+        @apply tw-flex tw-min-w-0 tw-flex-col tw-gap-gutter-md lg:tw-col-start-2 lg:tw-row-start-1;
+    }
+
+    .ud-course-sidebar {
+        @apply tw-min-w-0 tw-rounded-md tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-p-gutter-md lg:tw-sticky lg:tw-top-24 lg:tw-col-start-1 lg:tw-row-start-1;
+    }
+
+    .ud-course-sidebar-links {
+        @apply tw-mt-3 tw-flex tw-max-h-72 tw-flex-col tw-gap-1 tw-overflow-y-auto tw-p-1 lg:tw-max-h-[min(50vh,28rem)];
+    }
+
+    .ud-course-sidebar-links a {
+        @apply tw-flex tw-min-h-10 tw-items-center tw-justify-between tw-gap-2 tw-rounded tw-px-3 tw-py-2 tw-text-body-md tw-text-light-on-surface tw-no-underline hover:tw-bg-light-surface-container-low hover:tw-text-light-primary;
+    }
+
+    .ud-course-sidebar-links a[aria-current="page"] {
+        @apply tw-bg-light-secondary-container tw-font-semibold tw-text-light-on-secondary-container;
+    }
+
+    .ud-search-feedback {
+        @apply tw-m-0 tw-break-words tw-rounded tw-bg-light-tertiary-container tw-px-3 tw-py-2 tw-text-body-md tw-text-light-on-tertiary-container;
+    }
+
+    .ud-result-nav {
+        @apply tw-flex tw-flex-wrap tw-gap-2;
+    }
+
+    .ud-result-nav a,
+    .ud-back-link {
+        @apply tw-inline-flex tw-min-h-10 tw-items-center tw-rounded-full tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-px-3 tw-font-label tw-text-label-md tw-text-light-primary tw-no-underline hover:tw-border-light-primary hover:tw-bg-light-surface-container-low hover:tw-text-light-primary;
+    }
+
+    .ud-result-heading {
+        @apply tw-mb-gutter-md tw-scroll-mt-36 tw-font-headline tw-text-headline-sm lg:tw-scroll-mt-24;
+    }
+
+    .ud-library-page :focus-visible {
+        @apply tw-outline tw-outline-2 tw-outline-offset-2 tw-outline-light-primary;
+    }
+
+    .ud-document-overview {
+        @apply tw-flex tw-flex-col tw-items-start tw-gap-3 tw-rounded-lg tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-p-gutter-md lg:tw-p-gutter-lg;
+    }
+
+    .ud-document-meta {
+        @apply tw-flex tw-flex-wrap tw-items-center tw-gap-x-gutter-md tw-gap-y-1 tw-text-body-sm tw-text-light-on-surface-variant;
+    }
+
+    .ud-document-meta a {
+        @apply tw-text-light-primary tw-underline tw-underline-offset-2;
+    }
+
+    .ud-document-workspace {
+        @apply tw-grid tw-items-start tw-gap-gutter-lg lg:tw-grid-cols-[minmax(0,7fr)_minmax(0,5fr)];
+    }
+
+    .ud-document-side {
+        @apply tw-flex tw-min-w-0 tw-flex-col tw-gap-gutter-md lg:tw-col-start-2 lg:tw-row-start-1;
+    }
+
+    .ud-document-panel,
+    .ud-document-dialog {
+        @apply tw-min-w-0 tw-rounded-lg tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-font-body tw-text-light-on-surface;
+    }
+
+    .ud-document-panel {
+        @apply tw-p-gutter-md lg:tw-p-gutter-lg;
+    }
+
+    .ud-document-actions {
+        @apply tw-grid tw-grid-cols-[minmax(0,1fr)_auto_auto] tw-gap-2;
+    }
+
+    .ud-document-actions .ud-icon-button,
+    .ud-document-actions .ud-primary-button {
+        @apply tw-min-h-11;
+    }
+
+    .ud-document-actions .ud-icon-button {
+        @apply tw-w-11;
+    }
+
+    .ud-favorite-button[aria-pressed="true"] {
+        @apply tw-border-light-primary tw-bg-light-secondary-container tw-text-light-on-secondary-container;
+    }
+
+    .ud-document-status {
+        @apply tw-text-body-sm tw-text-light-on-surface-variant;
+    }
+
+    .ud-document-status:not(:empty) {
+        @apply tw-mt-2;
+    }
+
+    .ud-document-notice {
+        @apply tw-m-0 tw-rounded-md tw-bg-warning-container tw-p-gutter-md tw-text-body-md tw-text-on-warning-container;
+    }
+
+    .ud-study-panel,
+    .ud-preview-panel {
+        @apply tw-scroll-mt-36 lg:tw-scroll-mt-24;
+    }
+
+    .ud-preview-panel {
+        @apply lg:tw-col-start-1 lg:tw-row-start-1;
+    }
+
+    .ud-document-field {
+        @apply tw-box-border tw-w-full tw-rounded-md tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface tw-px-3 tw-py-2 tw-text-body-md tw-text-light-on-surface placeholder:tw-text-light-on-surface-variant;
+    }
+
+    .ud-document-dialog :focus-visible {
+        @apply tw-outline tw-outline-2 tw-outline-offset-2 tw-outline-light-primary;
+    }
+
+    .ud-study-panel button:disabled {
+        @apply tw-cursor-wait tw-bg-light-surface-container-high tw-text-light-on-surface-variant;
+    }
+
+    .ud-study-answer {
+        @apply tw-break-words tw-text-body-md tw-text-light-on-surface;
+    }
+
+    .ud-study-answer:not(:empty) {
+        @apply tw-mt-gutter-md tw-border-0 tw-border-t tw-border-solid tw-border-light-outline-variant tw-pt-gutter-md;
+    }
+
+    .ud-study-answer h3 {
+        @apply tw-font-headline tw-text-title-md;
+    }
+
+    .ud-study-answer code {
+        @apply tw-rounded-sm tw-bg-light-surface-container-low tw-px-1 tw-font-mono tw-text-light-primary;
+    }
+
+    .ud-study-sources {
+        @apply tw-mt-gutter-sm tw-rounded-md tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-low tw-p-3 tw-text-body-sm;
+    }
+
+    .ud-study-sources summary {
+        @apply tw-cursor-pointer tw-font-label tw-text-label-md tw-text-light-tertiary;
+    }
+
+    .ud-study-sources ol {
+        @apply tw-mb-0 tw-mt-2 tw-space-y-3 tw-pl-5;
+    }
+
+    .ud-page-preview,
+    .ud-preview-unavailable {
+        @apply tw-m-0 tw-rounded-md tw-bg-light-surface-container-low tw-p-gutter-md tw-text-center;
+    }
+
+    .ud-page-preview img {
+        @apply tw-mx-auto tw-block tw-h-auto tw-max-h-[75vh] tw-max-w-full tw-object-contain;
+    }
+
+    .ud-page-preview figcaption {
+        @apply tw-mt-3 tw-text-body-sm tw-text-light-on-surface-variant;
+    }
+
+    .ud-preview-unavailable > .material-symbols-outlined {
+        @apply tw-mb-2 tw-text-4xl tw-text-light-primary;
+    }
+
+    .ud-form-page {
+        @apply tw-mx-auto tw-grid tw-w-full tw-place-items-start tw-justify-items-center tw-px-gutter-md tw-py-gutter-lg tw-font-body sm:tw-py-gutter-xl;
+    }
+
+    .ud-form-panel {
+        @apply tw-w-full tw-min-w-0 tw-rounded-lg tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-p-gutter-md tw-text-light-on-surface sm:tw-p-gutter-xl;
+    }
+
+    .ud-form-fields,
+    .ud-form-columns {
+        @apply tw-grid tw-min-w-0 tw-gap-gutter-md;
+    }
+
+    .ud-form-columns {
+        @apply sm:tw-grid-cols-2;
+    }
+
+    .ud-form-field {
+        @apply tw-grid tw-min-w-0 tw-gap-1;
+    }
+
+    .ud-form-field label {
+        @apply tw-font-label tw-text-label-lg;
+    }
+
+    .ud-form-field input,
+    .ud-form-field select,
+    .ud-form-field textarea {
+        @apply tw-min-h-11;
+    }
+
+    .ud-form-field textarea {
+        @apply tw-resize-y;
+    }
+
+    .ud-form-fields .ud-primary-button {
+        @apply tw-min-h-11;
+    }
+
+    .ud-form-switch {
+        @apply tw-mb-0 tw-mt-gutter-lg tw-text-center tw-text-body-md tw-text-light-on-surface-variant;
+    }
+
+    .ud-form-switch a {
+        @apply tw-font-semibold tw-text-light-primary tw-underline tw-underline-offset-2;
+    }
+
+    .ud-form-page :focus-visible {
+        @apply tw-outline tw-outline-2 tw-outline-offset-2 tw-outline-light-primary;
+    }
+
+    .ud-form-page .input-validation-error {
+        @apply tw-border-light-error;
+    }
+
+    .ud-form-page .field-validation-error {
+        @apply tw-text-body-sm tw-text-light-on-error-container;
+    }
+
+    .ud-form-page .field-validation-valid,
+    .ud-form-page .validation-summary-valid {
+        @apply tw-hidden;
+    }
+
+    .ud-form-errors.validation-summary-errors {
+        @apply tw-mb-gutter-md tw-break-words tw-rounded-md tw-bg-light-error-container tw-p-3 tw-text-body-md tw-text-light-on-error-container;
+    }
+
+    .ud-form-errors ul {
+        @apply tw-m-0 tw-pl-5;
+    }
+
+    .ud-file-picker {
+        @apply tw-gap-2 tw-rounded-md tw-border tw-border-dashed tw-border-light-outline tw-bg-light-surface-container-low tw-p-gutter-md;
+    }
+
+    .ud-file-picker .ud-document-field {
+        @apply tw-min-w-0 tw-cursor-pointer;
+    }
+
+    .ud-file-picker input::file-selector-button {
+        @apply tw-mr-2 tw-cursor-pointer tw-rounded tw-border-0 tw-bg-light-secondary-container tw-px-2 tw-py-1 tw-font-label tw-text-label-md tw-text-light-on-secondary-container;
+    }
+
+    .ud-profile-layout {
+        @apply tw-grid tw-items-start tw-gap-gutter-lg lg:tw-grid-cols-[minmax(16rem,1fr)_minmax(0,2.2fr)];
+    }
+
+    .ud-profile-summary,
+    .ud-profile-shelf,
+    .ud-plan {
+        @apply tw-min-w-0 tw-rounded-lg tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest;
+    }
+
+    .ud-profile-summary {
+        @apply tw-flex tw-flex-col tw-items-center tw-gap-3 tw-p-gutter-md tw-text-center lg:tw-p-gutter-lg;
+    }
+
+    .ud-profile-avatar {
+        @apply tw-grid tw-h-16 tw-w-16 tw-place-items-center tw-rounded-full tw-bg-light-secondary-container tw-font-headline tw-text-headline-md tw-text-light-on-secondary-container;
+    }
+
+    .ud-profile-stats {
+        @apply tw-mb-0 tw-mt-2 tw-flex tw-w-full tw-justify-evenly tw-gap-2 tw-border-0 tw-border-t tw-border-solid tw-border-light-outline-variant tw-pt-3;
+    }
+
+    .ud-profile-stats dt {
+        @apply tw-text-label-md tw-text-light-on-surface-variant;
+    }
+
+    .ud-profile-stats dd {
+        @apply tw-m-0 tw-font-mono tw-text-title-lg tw-text-light-primary;
+    }
+
+    .ud-profile-actions {
+        @apply tw-mt-2 tw-grid tw-w-full tw-gap-2;
+    }
+
+    .ud-profile-shelf .ud-profile-tabs {
+        @apply tw-m-0 tw-flex tw-items-center tw-gap-1 tw-border-0 tw-border-b tw-border-solid tw-border-light-outline-variant tw-px-3 tw-pt-2;
+    }
+
+    .ud-profile-tab {
+        @apply tw-m-0 tw-min-h-11 tw-rounded-none tw-border-0 tw-border-b-2 tw-border-solid tw-border-transparent tw-bg-transparent tw-px-3 tw-font-label tw-text-label-lg tw-text-light-on-surface-variant;
+    }
+
+    .ud-profile-tab[aria-selected="true"] {
+        @apply tw-border-light-primary tw-bg-transparent tw-text-light-primary;
+    }
+
+    .ud-profile-table {
+        @apply tw-max-w-full tw-overflow-auto tw-text-body-md;
+    }
+
+    .ud-profile-table table {
+        @apply tw-w-full tw-min-w-[30rem] tw-border-collapse tw-text-left;
+    }
+
+    .ud-profile-table th,
+    .ud-profile-table td {
+        @apply tw-border-0 tw-border-b tw-border-solid tw-border-light-outline-variant tw-px-3 tw-py-3 tw-align-top;
+    }
+
+    .ud-profile-table th {
+        @apply tw-whitespace-nowrap tw-bg-light-surface-container-low tw-font-label tw-text-label-md tw-text-light-on-surface-variant;
+    }
+
+    .ud-profile-table a {
+        @apply tw-font-semibold tw-text-light-primary tw-underline tw-underline-offset-2;
+    }
+
+    .ud-profile-table tbody tr:last-child td {
+        @apply tw-border-b-0;
+    }
+
+    .ud-profile-feedback {
+        @apply tw-m-0 tw-text-body-sm;
+    }
+
+    .ud-profile-feedback:not(:empty) {
+        @apply tw-p-3;
+    }
+
+    .ud-plan-grid {
+        @apply tw-grid tw-items-stretch tw-gap-gutter-md md:tw-grid-cols-3;
+    }
+
+    .ud-plan {
+        @apply tw-flex tw-flex-col tw-gap-2 tw-p-gutter-md lg:tw-p-gutter-lg;
+    }
+
+    .ud-plan-emphasis {
+        @apply tw-border-light-primary;
+    }
+
+    .ud-plan button:disabled {
+        @apply tw-cursor-not-allowed tw-border-light-outline-variant tw-bg-light-surface-container-high tw-text-light-on-surface-variant;
+    }
+
+    .ud-admin-header,
+    .ud-admin-layout {
+        @apply tw-mx-auto tw-w-full tw-max-w-[1440px] tw-px-gutter-md lg:tw-px-gutter-xl;
+    }
+
+    .ud-admin-header {
+        @apply tw-flex tw-min-h-16 tw-flex-wrap tw-items-center tw-justify-between tw-gap-2 tw-py-3 tw-font-body;
+    }
+
+    .ud-admin-layout {
+        @apply tw-grid tw-flex-1 tw-items-start tw-gap-gutter-md tw-py-gutter-md tw-font-body tw-text-light-on-surface lg:tw-grid-cols-[minmax(13rem,1fr)_minmax(0,4fr)] lg:tw-gap-gutter-lg lg:tw-py-gutter-xl;
+    }
+
+    .ud-admin-nav {
+        @apply tw-grid tw-min-w-0 tw-grid-cols-2 tw-gap-2 tw-rounded-md tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-p-2 lg:tw-sticky lg:tw-top-24 lg:tw-flex lg:tw-flex-col;
+    }
+
+    .ud-admin-nav a {
+        @apply tw-inline-flex tw-min-h-11 tw-shrink-0 tw-items-center tw-gap-2 tw-rounded tw-px-3 tw-font-label tw-text-label-md tw-text-light-on-surface tw-no-underline hover:tw-bg-light-surface-container-low hover:tw-text-light-primary;
+    }
+
+    .ud-admin-nav a[aria-current="page"] {
+        @apply tw-bg-light-secondary-container tw-text-light-on-secondary-container;
+    }
+
+    .ud-admin-layout :focus-visible {
+        @apply tw-outline tw-outline-2 tw-outline-offset-2 tw-outline-light-primary;
+    }
+
+    .ud-admin-content {
+        @apply tw-flex tw-min-w-0 tw-flex-col tw-gap-gutter-md;
+    }
+
+    .ud-admin-heading {
+        @apply tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-gutter-md tw-rounded-lg tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-low tw-p-gutter-md lg:tw-p-gutter-lg;
+    }
+
+    .ud-admin-heading h1 {
+        @apply tw-m-0 tw-font-headline tw-text-headline-lg;
+    }
+
+    .ud-admin-stats {
+        @apply tw-m-0 tw-flex tw-flex-wrap tw-gap-3;
+    }
+
+    .ud-admin-stats > div {
+        @apply tw-rounded tw-bg-light-surface-container-lowest tw-px-3 tw-py-2;
+    }
+
+    .ud-admin-stats dt {
+        @apply tw-text-label-md tw-text-light-on-surface-variant;
+    }
+
+    .ud-admin-stats dd {
+        @apply tw-m-0 tw-font-mono tw-text-title-lg tw-text-light-primary;
+    }
+
+    .ud-admin-table {
+        @apply tw-max-h-[65vh] tw-rounded-md tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest;
+    }
+
+    .ud-admin-table table {
+        @apply tw-min-w-[43rem];
+    }
+
+    .ud-admin-table th {
+        @apply tw-sticky tw-top-0;
+    }
+
+    .ud-admin-table code {
+        @apply tw-break-all tw-font-mono tw-text-light-primary;
+    }
+
+    .ud-admin-card {
+        @apply tw-flex tw-min-w-0 tw-flex-col tw-items-start tw-gap-3 tw-rounded-md tw-border tw-border-solid tw-border-light-outline-variant tw-bg-light-surface-container-lowest tw-p-gutter-md;
+    }
+
+    .ud-admin-card > div {
+        @apply tw-w-full;
+    }
+
+    .ud-admin-actions {
+        @apply tw-flex tw-items-center tw-gap-2;
+    }
+
+    .ud-admin-pill {
+        @apply tw-inline-flex tw-w-fit tw-whitespace-nowrap tw-rounded-full tw-bg-light-secondary-container tw-px-2 tw-py-1 tw-font-label tw-text-label-md tw-text-light-on-secondary-container;
+    }
+
+    .ud-admin-positive {
+        @apply tw-bg-success-container tw-text-on-success-container;
+    }
+
+    .ud-admin-negative,
+    .ud-admin-danger {
+        @apply tw-bg-light-error-container tw-text-light-on-error-container;
+    }
+
+    .ud-admin-pending {
+        @apply tw-bg-warning-container tw-text-on-warning-container;
+    }
+
+    .ud-native-dialog {
+        width: calc(100% - 2rem);
+        max-width: 34rem;
+        max-height: calc(100% - 2rem);
+        margin: auto;
+        padding: 0;
+        overflow: auto;
+    }
+
+    .ud-native-dialog::backdrop {
+        @apply tw-bg-light-scrim/50;
+    }
+
+    .ud-dialog-header,
+    .ud-dialog-actions {
+        @apply tw-flex tw-flex-wrap tw-items-center tw-gap-2 tw-p-gutter-md;
+    }
+
+    .ud-dialog-header {
+        @apply tw-justify-between tw-border-0 tw-border-b tw-border-solid tw-border-light-outline-variant;
+    }
+
+    .ud-dialog-actions {
+        @apply tw-justify-end tw-border-0 tw-border-t tw-border-solid tw-border-light-outline-variant;
+    }
+
+    .ud-dialog-body {
+        @apply tw-p-gutter-md;
+    }
+
+    .ud-toast {
+        @apply tw-fixed tw-right-gutter-md tw-top-gutter-md tw-z-50 tw-grid tw-max-w-[calc(100%-2rem)] tw-grid-cols-[auto_minmax(0,1fr)_auto] tw-items-center tw-gap-2 tw-rounded-md tw-border tw-border-solid tw-border-success tw-bg-success-container tw-p-2 tw-text-body-md tw-text-on-success-container tw-shadow-md;
+    }
+
+    .ud-toast-dismiss {
+        @apply tw-min-h-9 tw-w-9;
+    }
+
+    .ud-toast-dismiss:focus-visible {
+        @apply tw-outline tw-outline-2 tw-outline-offset-2 tw-outline-light-primary;
+    }
+
+    .ud-study-answer p,
+    .ud-study-answer h3 {
+        @apply tw-mb-2;
+    }
+
+    .ud-study-answer ul,
+    .ud-study-answer ol {
+        @apply tw-mb-2 tw-pl-5;
+    }
+
+    .ud-study-answer ul {
+        @apply tw-list-disc;
+    }
+
+    .ud-study-answer ol,
+    .ud-study-sources ol {
+        @apply tw-list-decimal;
+    }
+
+    .ud-study-answer li + li {
+        @apply tw-mt-2;
+    }
+
+    .ud-study-answer > :last-child {
+        @apply tw-mb-0;
+    }
+
+    .ud-study-note {
+        @apply tw-block tw-text-body-sm tw-text-light-on-surface-variant;
+    }
+
+    .study-source-excerpt {
+        @apply tw-whitespace-pre-wrap tw-break-words;
+    }
+
+    .study-source-image {
+        @apply tw-mt-1 tw-h-auto tw-max-w-full tw-rounded-sm tw-border tw-border-solid tw-border-light-outline-variant;
+    }
+}

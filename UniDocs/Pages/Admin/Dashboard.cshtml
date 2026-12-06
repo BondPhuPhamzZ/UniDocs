@@ -1,102 +1,77 @@
 @page
+@using UniDocs.Models.Enums
 @model UniDocs.Pages.Admin.DashboardModel
 @{
     ViewData["Title"] = "Reports Management";
+    var pending = Model.Reports.Count(report => report.Status == ReportStatusEnum.Pending);
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="headline-md text-dark mb-0">Documents Report</h2>
-</div>
+<header class="ud-admin-heading">
+    <h1>Reported Documents</h1>
+    <dl class="ud-admin-stats" aria-label="Reports on this page">
+        <div><dt>Reports on this page</dt><dd>@Model.Reports.Count</dd></div>
+        <div><dt>Pending on this page</dt><dd>@pending</dd></div>
+    </dl>
+</header>
 
-@if (TempData["SuccessMessage"] != null)
+@if (TempData["SuccessMessage"] is string success)
 {
-    <div class="alert alert-primary alert-dismissible fade show shadow-sm" role="alert">
-        <i class="bi bi-check-circle-fill me-2"></i> @TempData["SuccessMessage"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
+    <p class="ud-search-feedback" role="status">@success</p>
 }
 
-<div class="card border-0">
-    <div class="card-body p-0">
-        <div class="table-responsive" style="max-height: 60vh; overflow-y: auto;">
-            <table class="table table-hover align-top mb-0 text-start">
-                <thead class="table-light position-sticky top-0 shadow-sm" style="z-index: 1;">
-                    <tr>
-                        <th class="ps-4 py-3 text-nowrap">DocName</th>
-                        <th class="py-3 text-nowrap">Reporter</th>
-                        <th class="py-3 text-nowrap">Reason</th>
-                        <th class="py-3 text-nowrap">Reported date</th>
-                        <th class="py-3 text-nowrap">Status</th>
-                        <th class="pe-4 py-3 text-nowrap">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @if (Model.Reports.Any())
-                    {
-                        foreach (var item in Model.Reports)
+<div class="ud-profile-table ud-admin-table" role="region" aria-label="Reported documents table" tabindex="0">
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">Document</th><th scope="col">Reporter</th><th scope="col">Reason</th>
+                <th scope="col">Reported date</th><th scope="col">Status</th><th scope="col">Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var report in Model.Reports)
+            {
+                <tr>
+                    <td>
+                        @if (report.Document?.Status == DocumentStatusEnum.Deleted)
                         {
-                            <tr>
-                                <td class="ps-4 py-3">
-                                    @if (item.Document?.Status == UniDocs.Models.Enums.DocumentStatusEnum.Deleted)
-                                    {
-                                        <span class="fw-bold text-muted">@item.Document.Title</span>
-                                        <div class="text-muted small">Deleted</div>
-                                    }
-                                    else
-                                    {
-                                        <a asp-controller="Document" asp-action="Detail" asp-route-id="@item.DocumentId" class="fw-bold text-decoration-none text-primary">
-                                            @(item.Document?.Title ?? "Document not found")
-                                        </a>
-                                    }
-                                </td>
-                                <td class="py-3">
-                                    <span class="fw-bold">@(item.Reporter?.LastName) @(item.Reporter?.FirstName)</span>
-                                </td>
-                                <td class="py-3 text-danger fw-medium">
-                                    @item.Reason
-                                </td>
-                                <td class="py-3 text-muted small">
-                                    @item.ReportDate.ToString("dd/MM/yyyy HH:mm")
-                                </td>
-
-                                @* Custom TagHelper *@
-                                <td class="py-3">
-                                    <status-text status="@item.Status"></status-text>
-                                </td>
-
-                                <td class="pe-4 py-3">
-                                    @if (item.Status == UniDocs.Models.Enums.ReportStatusEnum.Pending)
-                                    {
-                                        <div class="d-flex gap-2">
-                                            <form method="post" asp-page-handler="DismissReport" asp-route-id="@item.Id" class="d-inline">
-                                                <button type="submit" class="btn btn-outline-primary btn-sm px-3 fw-bold">
-                                                    Dismiss
-                                                </button>
-                                            </form>
-                                            <form method="post" asp-page-handler="DeleteDocument" asp-route-id="@item.DocumentId" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this document? This will delete the physical file but keep the report history.');">
-                                                <button type="submit" class="btn btn-danger btn-sm px-3 fw-bold">
-                                                    <i class="bi bi-trash"></i>
-                                                </button>
-                                            </form>
-                                        </div>
-                                    }
-                                </td>
-                            </tr>
+                            <span>@report.Document.Title</span>
+                            <div class="tw-text-body-sm tw-text-light-on-surface-variant">Deleted</div>
                         }
-                    }
-                    else
-                    {
-                        <tr>
-                            <td colspan="6" class="text-center py-5 text-muted">
-
-                                There are no reports.
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    </div>
+                        else
+                        {
+                            <a asp-controller="Document" asp-action="Detail" asp-route-id="@report.DocumentId">
+                                @(report.Document?.Title ?? "Document not found")
+                            </a>
+                        }
+                    </td>
+                    <td>@report.Reporter?.LastName @report.Reporter?.FirstName</td>
+                    <td>@report.Reason</td>
+                    <td>@report.ReportDate.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td><status-text status="@report.Status"></status-text></td>
+                    <td>
+                        @if (report.Status == ReportStatusEnum.Pending)
+                        {
+                            <div class="ud-admin-actions">
+                                <form method="post" asp-page-handler="DismissReport" asp-route-id="@report.Id" class="tw-m-0">
+                                    <button type="submit" class="ud-secondary-button">Dismiss</button>
+                                </form>
+                                <form method="post" asp-page-handler="DeleteDocument" asp-route-id="@report.DocumentId" class="tw-m-0"
+                                      onsubmit="return confirm('Are you sure you want to delete this document? This will delete the physical file but keep the report history.');">
+                                    <button type="submit" class="ud-icon-button ud-admin-danger" title="Delete document" aria-label="Delete document">
+                                        <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+                                    </button>
+                                </form>
+                            </div>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (Model.Reports.Count == 0)
+            {
+                <tr><td colspan="6">There are no reports.</td></tr>
+            }
+        </tbody>
+    </table>
 </div>
 
 <partial name="_PaginationPartial" model="@(new UniDocs.ViewModels.PaginationViewModel(Model.CurrentPage, Model.TotalPages, "./Dashboard", new { }, "p", IsRazorPage: true))" />

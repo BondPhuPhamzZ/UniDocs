@@ -1,6 +1,9 @@
 using System.Net;
 using System.Text.Json;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using UniDocs.Models;
 using UniDocs.Models.Enums;
 using UniDocs.Services;
@@ -311,6 +314,40 @@ public sealed class SiteTests(SiteFixture site) : IClassFixture<SiteFixture>
     }
 
     [SqlFact]
+    public async Task PricingShowsPaymentAvailability()
+    {
+        const string unavailable = "Payment is temporarily unavailable";
+        using var unconfiguredSite = site.WithWebHostBuilder(builder =>
+            builder.ConfigureAppConfiguration((_, configuration) =>
+                configuration.AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["VnPay:TmnCode"] = "",
+                    ["VnPay:HashSecret"] = ""
+                })));
+        var options = new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+            AllowAutoRedirect = false
+        };
+        using var configured = site.CreateClient(options);
+        using var unconfigured = unconfiguredSite.CreateClient(options);
+
+        foreach (var (client, available) in new[] { (configured, true), (unconfigured, false) })
+        {
+            var html = await client.GetStringAsync("/Payment/Pricing");
+            if (available)
+                Assert.DoesNotContain(unavailable, html);
+            else
+                Assert.Contains(unavailable, html);
+
+            var buttons = Regex.Matches(html, @"<button\b(?<attributes>[^>]*)>\s*Buy Now\s*</button>");
+            Assert.Equal(3, buttons.Count);
+            Assert.All(buttons, button =>
+                Assert.Equal(!available, Regex.IsMatch(button.Groups["attributes"].Value, @"\sdisabled(?=\s|=|$)")));
+        }
+    }
+
+    [SqlFact]
     public async Task CreatedOrderIsPaidOnceByRepeatedNotifications()
     {
         var user = await site.AddUser();
@@ -339,25 +376,29 @@ public sealed class SiteTests(SiteFixture site) : IClassFixture<SiteFixture>
         var order = await AddOrder(user, DateTime.UtcNow.AddHours(-1));
         var admin = await site.SignIn(await site.AddUser(RoleEnum.Admin));
 
-        site.VnPayReply = request =>
+        string? userAgent = null;
+        site.VnPayReply = (request, body) =>
         {
-            var query = JsonDocument.Parse(request).RootElement;
+            userAgent = request.Headers.UserAgent.ToString();
+            var query = JsonDocument.Parse(body).RootElement;
             Assert.Equal("querydr", query.GetProperty("vnp_Command").GetString());
             Assert.Equal(VnPaySettlement.FormatDate(order.CreatedAtUtc!.Value), query.GetProperty("vnp_TransactionDate").GetString());
             return Reply(order, secret: "forged");
         };
-        Assert.Contains("could not be verified", await Check());
+        var check = await Check();
+        Assert.False(string.IsNullOrWhiteSpace(userAgent), "Expected a User-Agent header on the VNPay query.");
+        Assert.Contains("could not be verified", check);
         Assert.Null((await site.Reload(user)).VipExpirationDate);
 
-        site.VnPayReply = _ => Reply(order, status: "01");
+        site.VnPayReply = (_, _) => Reply(order, status: "01");
         Assert.Contains("not finished", await Check());
-        site.VnPayReply = _ => Reply(order, status: "07");
+        site.VnPayReply = (_, _) => Reply(order, status: "07");
         Assert.Contains("merchant portal", await Check());
-        site.VnPayReply = _ => Reply(order, amount: 100);
+        site.VnPayReply = (_, _) => Reply(order, amount: 100);
         Assert.Contains("Invalid amount", await Check());
         Assert.Null((await site.Reload(user)).VipExpirationDate);
 
-        site.VnPayReply = _ => Reply(order);
+        site.VnPayReply = (_, _) => Reply(order);
         Assert.Contains("VIP access was extended", await Check());
         AssertVip(await site.Reload(user), months: 1);
         Assert.Contains("already has a final result", await Check());

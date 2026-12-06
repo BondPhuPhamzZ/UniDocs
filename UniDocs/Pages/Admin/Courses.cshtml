@@ -4,137 +4,114 @@
     ViewData["Title"] = "Course Catalog";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="headline-md text-dark mb-0">Courses Catalog</h2>
-    <button class="btn btn-primary px-4 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#addCourseModal">
-        <i class="bi bi-plus-lg me-1"></i> Add course
+<header class="ud-admin-heading">
+    <h1>Courses Catalog</h1>
+    <button type="button" class="ud-primary-button" data-dialog-open="addCourseModal" aria-haspopup="dialog">
+        <span class="material-symbols-outlined" aria-hidden="true">add</span> Add course
     </button>
-</div>
+</header>
 
-@if (TempData["SuccessMessage"] != null)
+@if (TempData["SuccessMessage"] is string success)
 {
-    <div class="alert alert-primary alert-dismissible fade show shadow-sm" role="alert">
-        <i class="bi bi-check-circle-fill me-2"></i> @TempData["SuccessMessage"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
+    <p class="ud-search-feedback" role="status">@success</p>
 }
-@if (TempData["ErrorMessage"] != null)
+@if (TempData["ErrorMessage"] is string error)
 {
-    <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
-        <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorMessage"]
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
+    <p class="ud-document-notice" role="alert">@error</p>
 }
 
-<div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+<div class="ud-library-grid">
     @foreach (var course in Model.CourseList)
     {
-        <div class="col">
-            <div class="card h-100 border-0 shadow-sm position-relative document-card-hover">
-                
-                <div class="position-absolute top-0 end-0 mt-3 me-3 d-flex gap-2">
-                    <button type="button" class="btn btn-sm btn-primary" title="Update course" data-bs-toggle="modal" data-bs-target="#editCourseModal-@course.Id">
-                        <i class="bi bi-pencil"></i>
+        <article class="ud-admin-card">
+            <div class="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2">
+                <span class="tw-font-mono tw-text-label-md tw-text-light-primary">@course.Code</span>
+                <div class="ud-admin-actions">
+                    <button type="button" class="ud-icon-button" title="Update course" aria-label="Update course" data-dialog-open="editCourseModal-@course.Id" aria-haspopup="dialog">
+                        <span class="material-symbols-outlined" aria-hidden="true">edit</span>
                     </button>
                     @if (course.DocumentCount == 0)
                     {
-                        <form method="post" asp-page-handler="DeleteCourse" asp-route-id="@course.Id" onsubmit="return confirm('Delete this course?');">
-                            <button type="submit" class="btn btn-sm btn-danger" title="Delete course">
-                                <i class="bi bi-trash"></i>
+                        <form method="post" asp-page-handler="DeleteCourse" asp-route-id="@course.Id" class="tw-m-0" onsubmit="return confirm('Delete this course?');">
+                            <button type="submit" class="ud-icon-button ud-admin-danger" title="Delete course" aria-label="Delete course">
+                                <span class="material-symbols-outlined" aria-hidden="true">delete</span>
                             </button>
                         </form>
                     }
                 </div>
-
-                <div class="card-body p-4 text-center">
-                    <h5 class="title-lg text-dark mb-1 mt-4">@course.Name</h5>
-                    <p class="text-muted body-md mb-3">CourseID: <span class="fw-medium">@course.Code</span></p>
-                    
-                    <div class="bg-secondary-soft px-3 py-2">
-                        @course.DocumentCount docs
-                    </div>
-                </div>
             </div>
-        </div>
+            <h2 class="tw-m-0 tw-break-words tw-font-title tw-text-title-lg">@course.Name</h2>
+            @if (!string.IsNullOrWhiteSpace(course.Department))
+            {
+                <p class="tw-m-0 tw-text-body-sm tw-text-light-on-surface-variant">@course.Department</p>
+            }
+            <span class="ud-admin-pill">@course.DocumentCount @(course.DocumentCount == 1 ? "doc" : "docs")</span>
+        </article>
     }
 </div>
 
-@if (Model.TotalPages > 1)
-{
-    <partial name="_PaginationPartial" model="@(new UniDocs.ViewModels.PaginationViewModel(Model.CurrentPage, Model.TotalPages, "./Courses", new { }, "p", IsRazorPage: true))" />
-}
+<partial name="_PaginationPartial" model="@(new UniDocs.ViewModels.PaginationViewModel(Model.CurrentPage, Model.TotalPages, "./Courses", new { }, "p", IsRazorPage: true))" />
 
-@* Datalist cho Department *@
 <datalist id="deptList">
-    @foreach(var dept in Model.Departments)
+    @foreach (var department in Model.Departments)
     {
-        <option value="@dept"></option>
+        <option value="@department"></option>
     }
 </datalist>
 
-@* Modal Thêm môn học *@
-<div class="modal fade" id="addCourseModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-            <form method="post" asp-page-handler="AddCourse">
-                <div class="modal-header border-bottom-0 pb-0">
-                    <h5 class="modal-title fw-bold">Add New Course</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label fw-bold text-muted small">Course name</label>
-                        <input type="text" asp-for="CourseInput.CourseName" class="form-control" maxlength="200" required placeholder="E.g: Advanced Web" />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold text-muted small">CourseID</label>
-                        <input type="text" asp-for="CourseInput.CourseCode" class="form-control" maxlength="20" required placeholder="E.g: SE104" />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold text-muted small">Department</label>
-                        <input type="text" asp-for="CourseInput.Department" class="form-control" list="deptList" required placeholder="E.g: Software Engineering" />
-                    </div>
-                </div>
-                <div class="modal-footer border-top-0 pt-0">
-                    <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary px-4 fw-bold">Save</button>
-                </div>
-            </form>
+<dialog class="ud-native-dialog ud-document-dialog" id="addCourseModal" aria-labelledby="addCourseTitle">
+    <form method="post" asp-page-handler="AddCourse">
+        <div class="ud-dialog-header">
+            <h2 class="tw-m-0 tw-font-headline tw-text-headline-sm" id="addCourseTitle">Add New Course</h2>
+            <button type="button" class="ud-icon-button" data-dialog-close aria-label="Close"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
         </div>
-    </div>
-</div>
-
-@* Modal Sửa môn học *@
-@foreach (var course in Model.CourseList)
-{
-    <div class="modal fade" id="editCourseModal-@course.Id" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow">
-                <form method="post" asp-page-handler="EditCourse" asp-route-id="@course.Id">
-                    <div class="modal-header border-bottom-0 pb-0">
-                        <h5 class="modal-title fw-bold">Update Course</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body">
-                        <div class="mb-3">
-                            <label class="form-label fw-bold text-muted small">Course name</label>
-                            <input type="text" name="CourseInput.CourseName" class="form-control" required value="@course.Name" maxlength="200" />
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label fw-bold text-muted small">CourseID</label>
-                            <input type="text" name="CourseInput.CourseCode" class="form-control" required value="@course.Code" maxlength="20" />
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label fw-bold text-muted small">Department</label>
-                            <input type="text" name="CourseInput.Department" class="form-control" list="deptList" required value="@course.Department" />
-                        </div>
-                    </div>
-                    <div class="modal-footer border-top-0 pt-0">
-                        <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-primary px-4 fw-bold">Save</button>
-                    </div>
-                </form>
+        <div class="ud-dialog-body ud-form-fields">
+            <div class="ud-form-field">
+                <label asp-for="CourseInput.CourseName">Course name</label>
+                <input type="text" asp-for="CourseInput.CourseName" class="ud-document-field" maxlength="200" required />
+            </div>
+            <div class="ud-form-field">
+                <label asp-for="CourseInput.CourseCode">CourseID</label>
+                <input type="text" asp-for="CourseInput.CourseCode" class="ud-document-field" maxlength="20" required />
+            </div>
+            <div class="ud-form-field">
+                <label asp-for="CourseInput.Department">Department</label>
+                <input type="text" asp-for="CourseInput.Department" class="ud-document-field" list="deptList" required />
             </div>
         </div>
-    </div>
+        <div class="ud-dialog-actions">
+            <button type="button" class="ud-secondary-button" data-dialog-close>Cancel</button>
+            <button type="submit" class="ud-primary-button">Save</button>
+        </div>
+    </form>
+</dialog>
+
+@foreach (var course in Model.CourseList)
+{
+    <dialog class="ud-native-dialog ud-document-dialog" id="editCourseModal-@course.Id" aria-labelledby="editCourseTitle-@course.Id">
+        <form method="post" asp-page-handler="EditCourse" asp-route-id="@course.Id">
+            <div class="ud-dialog-header">
+                <h2 class="tw-m-0 tw-font-headline tw-text-headline-sm" id="editCourseTitle-@course.Id">Update Course</h2>
+                <button type="button" class="ud-icon-button" data-dialog-close aria-label="Close"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+            </div>
+            <div class="ud-dialog-body ud-form-fields">
+                <div class="ud-form-field">
+                    <label for="editCourseName-@course.Id">Course name</label>
+                    <input id="editCourseName-@course.Id" name="CourseInput.CourseName" class="ud-document-field" required value="@course.Name" maxlength="200" />
+                </div>
+                <div class="ud-form-field">
+                    <label for="editCourseCode-@course.Id">CourseID</label>
+                    <input id="editCourseCode-@course.Id" name="CourseInput.CourseCode" class="ud-document-field" required value="@course.Code" maxlength="20" />
+                </div>
+                <div class="ud-form-field">
+                    <label for="editCourseDepartment-@course.Id">Department</label>
+                    <input id="editCourseDepartment-@course.Id" name="CourseInput.Department" class="ud-document-field" list="deptList" required value="@course.Department" />
+                </div>
+            </div>
+            <div class="ud-dialog-actions">
+                <button type="button" class="ud-secondary-button" data-dialog-close>Cancel</button>
+                <button type="submit" class="ud-primary-button">Save</button>
+            </div>
+        </form>
+    </dialog>
 }

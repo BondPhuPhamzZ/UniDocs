@@ -1,333 +1,225 @@
 @model UniDocs.Models.User
-
+@using System.Globalization
+@using UniDocs.Models.Enums
 @{
     ViewData["Title"] = "My Profile";
+    var uploaded = Model.Documents?.Count ?? 0;
+    var savedCount = Model.SavedDocuments?.Count ?? 0;
+    var initials = string.Concat(StringInfo.GetNextTextElement(Model.FirstName.Trim()),
+        StringInfo.GetNextTextElement(Model.LastName.Trim())).ToUpperInvariant();
 }
 
-<div class="container py-5 flex-grow-1">
+<div class="ud-library-page">
     @if (TempData["ErrorMessage"] is string profileError)
     {
-        <div class="alert alert-danger" role="alert">@profileError</div>
+        <p class="ud-document-notice" role="alert">@profileError</p>
     }
-    <div class="row">
 
-        @* ===== TRÁI: Thông tin cá nhân ===== *@
-        <div class="col-lg-4 mb-5 pb-4 mb-lg-0 pb-lg-0">
-            <div class="card border-0 shadow-sm sticky-lg-top" style="top: 100px; z-index: 900;">
-                <div class="card-body text-center p-4">
-                    <div class="avatar-initials shadow-sm mb-3 mx-auto" aria-hidden="true">@(Model.FirstName[..Math.Min(1, Model.FirstName.Length)])@(Model.LastName[..Math.Min(1, Model.LastName.Length)])</div>
+    <div class="ud-profile-layout">
+        <aside class="ud-profile-summary" aria-labelledby="profile-title">
+            <div class="ud-profile-avatar" aria-hidden="true">@initials</div>
+            <h1 id="profile-title" class="tw-m-0 tw-break-words tw-font-headline tw-text-headline-md">@Model.LastName @Model.FirstName</h1>
+            <p class="tw-m-0 tw-break-all tw-text-body-sm tw-text-light-on-surface-variant">@Model.Email</p>
+            @if (Model.VipExpirationDate is DateTime expires && expires > UniDocs.Services.VietnamTime.Now)
+            {
+                <div class="ud-vip">VIP MEMBER · Expires: @expires.ToString("dd/MM/yyyy")</div>
+            }
 
-                    <h2 class="title-lg text-dark mt-3 mb-1">@Model.LastName @Model.FirstName</h2>
-                    <p class="text-muted small mb-3">@Model.Email</p>
+            <dl class="ud-profile-stats">
+                <div><dt>Uploaded</dt><dd>@uploaded</dd></div>
+                <div><dt>Saved</dt><dd data-profile-saved-total>@savedCount</dd></div>
+                <div><dt>Downloads</dt><dd>@(Model.Documents?.Sum(document => document.DownloadCount) ?? 0)</dd></div>
+            </dl>
 
-                    @* VIP Badge *@
-                    @if (Model.VipExpirationDate.HasValue && Model.VipExpirationDate.Value > UniDocs.Services.VietnamTime.Now)
-                    {
-                        <div class="mb-3 px-3">
-                            <div class="bg-warning text-dark px-3 py-2 rounded-3 shadow-sm d-inline-block">
-                                <strong>VIP MEMBER</strong>
-                                <br/>
-                                <small>Expires: @Model.VipExpirationDate.Value.ToString("dd/MM/yyyy")</small>
-                            </div>
-                        </div>
-                    }
-
-                    @* Thống kê *@
-                    <div class="d-flex justify-content-around text-center border-top pt-3">
-                        <div>
-                            <h5 class="fw-bold text-primary mb-0">@Model.Documents?.Count()</h5>
-                            <span class="small text-muted">Uploaded</span>
-                        </div>
-                        <div>
-                            <h5 class="fw-bold text-danger mb-0">@Model.SavedDocuments?.Count()</h5>
-                            <span class="small text-muted">Saved</span>
-                        </div>
-                        <div>
-                            <h5 class="fw-bold text-primary mb-0">@(Model.Documents?.Sum(d => d.DownloadCount) ?? 0)</h5>
-                            <span class="small text-muted">Downloads</span>
-                        </div>
-                    </div>
-
-                    @* Buttons for Edit/Change Password *@
-                    <div class="d-flex flex-column gap-2 mt-4 px-3">
-                        <button class="btn btn-primary rounded-pill fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#updateProfileModal">
-                            Update profile
-                        </button>
-                        <button class="btn btn-outline-primary rounded-pill fw-bold" data-bs-toggle="modal" data-bs-target="#changePasswordModal">
-                            Change password
-                        </button>
-                    </div>
-
-                </div>
+            <div class="ud-profile-actions">
+                <button type="button" class="ud-primary-button" data-dialog-open="updateProfileModal" aria-haspopup="dialog">Update profile</button>
+                <button type="button" class="ud-secondary-button" data-dialog-open="changePasswordModal" aria-haspopup="dialog">Change password</button>
             </div>
-            
-            @* Vách ngăn trên mobile *@
-            <hr class="d-lg-none mt-5 text-muted border-2" />
-        </div>
+        </aside>
 
-        @* ===== PHẢI: 2 Tab (Tài liệu đăng và Tài liệu yêu thích) ===== *@
-        <div class="col-lg-8">
-            <div class="card border-0 shadow-sm">
+        <section class="ud-profile-shelf" aria-label="My library">
+            <ul class="ud-profile-tabs" id="profileTabs" role="tablist">
+                <li role="presentation">
+                    <button type="button" id="uploaded-tab" class="ud-profile-tab"
+                            role="tab" aria-controls="tab-uploaded" aria-selected="true">
+                        My docs <span>(@uploaded)</span>
+                    </button>
+                </li>
+                <li role="presentation">
+                    <button type="button" id="favorites-tab" class="ud-profile-tab"
+                            role="tab" aria-controls="tab-saved" aria-selected="false" tabindex="-1">
+                        Favorites <span id="savedDocumentCount">(@savedCount)</span>
+                    </button>
+                </li>
+            </ul>
 
-                @* Nav Tabs *@
-                <div class="card-header bg-white pt-4 pb-0">
-                    <ul class="nav nav-tabs card-header-tabs" id="profileTabs">
-
-                        <li class="nav-item">
-                            <button class="nav-link active fw-bold d-flex align-items-center gap-2" data-bs-toggle="tab" data-bs-target="#tab-uploaded">
-                                <span>My docs</span>
-                                <span class="fw-bold text-primary">(@Model.Documents?.Count())</span>
-                            </button>
-                        </li>
-
-                        <li class="nav-item">
-                            <button class="nav-link fw-bold d-flex align-items-center gap-2" data-bs-toggle="tab" data-bs-target="#tab-saved">
-                                <span>Favorites</span>
-                                <span id="savedDocumentCount" class="fw-bold text-danger">(@Model.SavedDocuments?.Count())</span>
-                            </button>
-                        </li>
-                    </ul>
-                </div>
-
-                <div class="card-body p-0">
-                    <div class="tab-content">
-
-                        @* ===== TAB 1: Tài liệu đã đăng ===== *@
-                        <div class="tab-pane fade show active" id="tab-uploaded">
-                            <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
-                                <table class="table table-hover align-top mb-0 text-start">
-                                    <thead class="table-light position-sticky top-0 shadow-sm" style="z-index: 1;">
-                                    <tr>
-                                        <th class="ps-4 text-nowrap">Name</th>
-                                        <th class="text-nowrap">Course</th>
-                                        <th class="text-nowrap">Downloads</th>
-                                        <th class="pe-4 text-start text-nowrap">Status</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @if (Model.Documents != null && Model.Documents.Any())
-                                    {
-                                        foreach (var doc in Model.Documents)
-                                        {
-                                            <tr>
-                                                <td class="ps-4 text-start">
-                                                    <div class="d-flex align-items-start">
-                                                        <div>
-                                                            @if (doc.Status == UniDocs.Models.Enums.DocumentStatusEnum.Deleted)
-                                                            {
-                                                                <span class="text-decoration-none text-muted fw-bold">@doc.Title</span>
-                                                            }
-                                                            else
-                                                            {
-                                                                <a asp-controller="Document" asp-action="Detail" asp-route-id="@doc.Id"
-                                                                   class="text-decoration-none text-dark fw-bold">@doc.Title</a>
-                                                            }
-                                                            <div class="text-muted small">Date: @doc.UploadDate.ToString("dd/MM/yyyy")</div>
-                                                        </div>
-                                                    </div>
-                                                </td>
-
-                                                <td>
-                                                    <span class="fw-bold text-dark">@doc.Course?.CourseName</span>
-                                                </td>
-
-                                                <td class="fw-bold text-primary">@doc.DownloadCount</td>
-
-                                                <td class="text-start pe-4">
-                                                        <div class="d-flex justify-content-start align-items-start gap-2 flex-wrap">
-                                                            @if (doc.Status == UniDocs.Models.Enums.DocumentStatusEnum.Approved)
-                                                            {
-                                                                <form method="post" asp-controller="Account" asp-action="DeleteMyDocument" asp-route-id="@doc.Id" onsubmit="return confirm('Are you sure that you want to delete this document?');">
-                                                                    <button type="submit" class="btn btn-sm btn-danger" title="Delete document" aria-label="Delete document">
-                                                                        <i class="bi bi-trash"></i>
-                                                                    </button>
-                                                                </form>
-                                                            }
-                                                            else
-                                                            {
-                                                                <div class="mt-1">
-                                                                    <status-text doc-status="@doc.Status"></status-text>
-                                                                </div>
-                                                            }
-                                                        </div>
-                                                </td>
-                                            </tr>
-                                        }
-                                    }
-                                    else
+            <div>
+                <div id="tab-uploaded" role="tabpanel" aria-labelledby="uploaded-tab" tabindex="0">
+                    <div class="ud-profile-table" tabindex="0" role="region" aria-label="Uploaded documents table">
+                        <table>
+                            <thead>
+                                <tr><th scope="col">Name</th><th scope="col">Course</th><th scope="col">Downloads</th><th scope="col">Status</th></tr>
+                            </thead>
+                            <tbody>
+                                @if (uploaded > 0)
+                                {
+                                    foreach (var doc in Model.Documents!)
                                     {
                                         <tr>
-                                            <td colspan="4" class="text-center py-5 text-muted">
-                                                You haven't uploaded any documents!
+                                            <td>
+                                                @if (doc.Status == DocumentStatusEnum.Deleted)
+                                                {
+                                                    <span>@doc.Title</span>
+                                                }
+                                                else
+                                                {
+                                                    <a asp-controller="Document" asp-action="Detail" asp-route-id="@doc.Id">@doc.Title</a>
+                                                }
+                                                <div class="tw-text-body-sm tw-text-light-on-surface-variant">Date: @doc.UploadDate.ToString("dd/MM/yyyy")</div>
                                             </td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
-                            </div>
-                        </div>
-
-                        @* ===== TAB 2: Tài liệu đã lưu yêu thích ===== *@
-                        <div class="tab-pane fade" id="tab-saved">
-                            <p id="savedListStatus" class="small px-4" role="status"></p>
-                            <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
-                                <table class="table table-hover align-top mb-0 text-start">
-                                    <thead class="table-light position-sticky top-0 shadow-sm" style="z-index: 1;">
-                                    <tr>
-                                        <th class="ps-4 text-nowrap">Name</th>
-                                        <th class="text-nowrap">Course</th>
-                                        <th class="text-nowrap">Saved date</th>
-                                        <th class="pe-4 text-nowrap">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @if (Model.SavedDocuments != null && Model.SavedDocuments.Any())
-                                    {
-                                        foreach (var saved in Model.SavedDocuments)
-                                        {
-                                            <tr>
-                                                @* Hiển thị thông tin của các tài liệu mà User bấm lưu *@
-                                                <td class="ps-4 text-start">
-                                                    <div class="d-flex align-items-start">
-                                                        <div>
-                                                            @if (saved.Document?.Status == UniDocs.Models.Enums.DocumentStatusEnum.Approved)
-                                                            {
-                                                                <a asp-controller="Document" asp-action="Detail" asp-route-id="@saved.DocumentId"
-                                                                   class="text-decoration-none text-dark fw-bold">
-                                                                    @saved.Document.Title
-                                                                </a>
-                                                                <div class="text-muted small">@saved.Document.DownloadCount downloads</div>
-                                                            }
-                                                            else
-                                                            {
-                                                                <span class="text-muted fw-bold">@saved.Document?.Title</span>
-                                                                <div class="text-muted small">No longer available</div>
-                                                            }
-                                                        </div>
-                                                    </div>
-                                                </td>
-
-                                                <td>
-                                                    <span class="fw-bold text-dark">
-                                                        @saved.Document?.Course?.CourseName
-                                                    </span>
-                                                </td>
-
-                                                <td class="text-muted small">@saved.SavedDate.ToString("dd/MM/yyyy")</td>
-
-                                                @* Nút bỏ lưu *@
-                                                <td class="pe-4">
-                                                    <form asp-controller="Document" asp-action="SaveDocument" method="post"
-                                                          class="d-inline" data-remove-favorite>
-                                                        <input type="hidden" name="documentId" value="@saved.DocumentId" />
-                                                        <input type="hidden" name="saved" value="false" />
-
-                                                        <button type="submit" class="btn btn-sm btn-outline-danger"
-                                                                title="Remove from favorites">
-                                                            Remove
+                                            <td>@doc.Course?.CourseName</td>
+                                            <td>@doc.DownloadCount</td>
+                                            <td>
+                                                @if (doc.Status == DocumentStatusEnum.Approved)
+                                                {
+                                                    <form method="post" asp-controller="Account" asp-action="DeleteMyDocument" asp-route-id="@doc.Id"
+                                                          onsubmit="return confirm('Are you sure that you want to delete this document?');" class="tw-m-0">
+                                                        <button type="submit" class="ud-icon-button" title="Delete document" aria-label="Delete document">
+                                                            <span class="material-symbols-outlined" aria-hidden="true">delete</span>
                                                         </button>
                                                     </form>
-                                                </td>
-
-                                            </tr>
-                                        }
-                                    }
-                                    else
-                                    {
-                                        <tr>
-                                            <td colspan="4" class="text-center py-5 text-muted">
-                                                You haven't saved any favorite documents!
+                                                }
+                                                else
+                                                {
+                                                    <status-text doc-status="@doc.Status"></status-text>
+                                                }
                                             </td>
                                         </tr>
                                     }
-                                </tbody>
-                            </table>
-                            </div>
-                        </div>
-
+                                }
+                                else
+                                {
+                                    <tr><td colspan="4">You haven't uploaded any documents!</td></tr>
+                                }
+                            </tbody>
+                        </table>
                     </div>
                 </div>
 
+                <div id="tab-saved" hidden role="tabpanel" aria-labelledby="favorites-tab" tabindex="0">
+                    <p id="savedListStatus" class="ud-profile-feedback" role="status"></p>
+                    <div class="ud-profile-table" tabindex="0" role="region" aria-label="Favorite documents table">
+                        <table>
+                            <thead>
+                                <tr><th scope="col">Name</th><th scope="col">Course</th><th scope="col">Saved date</th><th scope="col">Action</th></tr>
+                            </thead>
+                            <tbody>
+                                @if (savedCount > 0)
+                                {
+                                    foreach (var saved in Model.SavedDocuments!)
+                                    {
+                                        <tr>
+                                            <td>
+                                                @if (saved.Document?.Status == DocumentStatusEnum.Approved)
+                                                {
+                                                    <a asp-controller="Document" asp-action="Detail" asp-route-id="@saved.DocumentId">@saved.Document.Title</a>
+                                                    <div class="tw-text-body-sm tw-text-light-on-surface-variant">@saved.Document.DownloadCount downloads</div>
+                                                }
+                                                else
+                                                {
+                                                    <span>@saved.Document?.Title</span>
+                                                    <div class="tw-text-body-sm tw-text-light-on-surface-variant">No longer available</div>
+                                                }
+                                            </td>
+                                            <td>@saved.Document?.Course?.CourseName</td>
+                                            <td>@saved.SavedDate.ToString("dd/MM/yyyy")</td>
+                                            <td>
+                                                <form asp-controller="Document" asp-action="SaveDocument" method="post" class="tw-m-0" data-remove-favorite>
+                                                    <input type="hidden" name="documentId" value="@saved.DocumentId" />
+                                                    <input type="hidden" name="saved" value="false" />
+                                                    <button type="submit" class="ud-secondary-button" title="Remove from favorites">Remove</button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr><td colspan="4">You haven't saved any favorite documents!</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+
+<dialog class="ud-native-dialog ud-document-dialog" id="updateProfileModal" aria-labelledby="updateProfileTitle">
+    <form method="post" asp-controller="Account" asp-action="UpdateProfile">
+        <div class="ud-dialog-header">
+            <h2 class="tw-m-0 tw-font-headline tw-text-headline-sm" id="updateProfileTitle">Update profile</h2>
+            <button type="button" class="ud-icon-button" data-dialog-close aria-label="Close"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+        </div>
+        <div class="ud-dialog-body ud-form-fields">
+            <div class="ud-form-columns">
+                <div class="ud-form-field">
+                    <label for="profileLastName">Last name</label>
+                    <input id="profileLastName" name="LastName" class="ud-document-field" required value="@Model.LastName" maxlength="50" />
+                </div>
+                <div class="ud-form-field">
+                    <label for="profileFirstName">First name</label>
+                    <input id="profileFirstName" name="FirstName" class="ud-document-field" required value="@Model.FirstName" maxlength="50" />
+                </div>
+            </div>
+            <div class="ud-form-field">
+                <label for="profileUniversity">University</label>
+                <input id="profileUniversity" name="University" class="ud-document-field" value="@Model.University" maxlength="100" />
             </div>
         </div>
-
-    </div>
-</div>
-
-@* Modal Cập nhật thông tin *@
-<div class="modal fade" id="updateProfileModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-            <form method="post" asp-controller="Account" asp-action="UpdateProfile">
-                <div class="modal-header border-bottom-0 pb-0">
-                    <h5 class="modal-title fw-bold">Update profile</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="row">
-                        <div class="col-md-6 mb-3 text-start">
-                            <label class="form-label fw-bold text-muted small">Last name</label>
-                            <input type="text" name="LastName" class="form-control" required value="@Model.LastName" maxlength="50" placeholder="Ex: Nguyễn Văn" />
-                        </div>
-                        <div class="col-md-6 mb-3 text-start">
-                            <label class="form-label fw-bold text-muted small">First name</label>
-                            <input type="text" name="FirstName" class="form-control" required value="@Model.FirstName" maxlength="50" placeholder="Ex: An" />
-                        </div>
-                    </div>
-                    <div class="mb-3 text-start">
-                        <label class="form-label fw-bold text-muted small">University</label>
-                        <input type="text" name="University" class="form-control" value="@Model.University" maxlength="100" placeholder="Ex: HUFLIT" />
-                    </div>
-                </div>
-                <div class="modal-footer border-top-0 pt-0">
-                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">Save</button>
-                </div>
-            </form>
+        <div class="ud-dialog-actions">
+            <button type="button" class="ud-secondary-button" data-dialog-close>Cancel</button>
+            <button type="submit" class="ud-primary-button">Save</button>
         </div>
-    </div>
-</div>
+    </form>
+</dialog>
 
-@* Modal Đổi mật khẩu *@
-<div class="modal fade" id="changePasswordModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-            <form method="post" asp-controller="Account" asp-action="ChangePassword">
-                <div class="modal-header border-bottom-0 pb-0">
-                    <h5 class="modal-title fw-bold">Password change</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="mb-3 text-start">
-                        <label class="form-label fw-bold text-muted small">Current password</label>
-                        <input type="password" name="CurrentPassword" class="form-control" autocomplete="current-password" required />
-                    </div>
-                    <div class="mb-3 text-start">
-                        <label class="form-label fw-bold text-muted small">New password</label>
-                        <input type="password" name="NewPassword" id="NewPassword" class="form-control" autocomplete="new-password" required minlength="8" maxlength="72" />
-                    </div>
-                    <div class="mb-3 text-start">
-                        <label class="form-label fw-bold text-muted small">Confirm new password</label>
-                        <input type="password" name="ConfirmNewPassword" class="form-control" autocomplete="new-password" required minlength="8" maxlength="72" />
-                    </div>
-                </div>
-                <div class="modal-footer border-top-0 pt-0">
-                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">Save</button>
-                </div>
-            </form>
+<dialog class="ud-native-dialog ud-document-dialog" id="changePasswordModal" aria-labelledby="changePasswordTitle">
+    <form method="post" asp-controller="Account" asp-action="ChangePassword">
+        <div class="ud-dialog-header">
+            <h2 class="tw-m-0 tw-font-headline tw-text-headline-sm" id="changePasswordTitle">Password change</h2>
+            <button type="button" class="ud-icon-button" data-dialog-close aria-label="Close"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
         </div>
-    </div>
-</div>
+        <div class="ud-dialog-body ud-form-fields">
+            <div class="ud-form-field">
+                <label for="CurrentPassword">Current password</label>
+                <input id="CurrentPassword" type="password" name="CurrentPassword" class="ud-document-field" autocomplete="current-password" required />
+            </div>
+            <div class="ud-form-field">
+                <label for="NewPassword">New password</label>
+                <input id="NewPassword" type="password" name="NewPassword" class="ud-document-field" autocomplete="new-password" required minlength="8" maxlength="72" />
+            </div>
+            <div class="ud-form-field">
+                <label for="ConfirmNewPassword">Confirm new password</label>
+                <input id="ConfirmNewPassword" type="password" name="ConfirmNewPassword" class="ud-document-field" autocomplete="new-password" required minlength="8" maxlength="72" />
+            </div>
+        </div>
+        <div class="ud-dialog-actions">
+            <button type="button" class="ud-secondary-button" data-dialog-close>Cancel</button>
+            <button type="submit" class="ud-primary-button">Save</button>
+        </div>
+    </form>
+</dialog>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script>
-        document.querySelector('#changePasswordModal form').addEventListener('submit', function(e) {
-            const np = document.getElementById('NewPassword').value;
-            const cp = document.querySelector('input[name="ConfirmNewPassword"]').value;
-            if (np !== cp) {
-                e.preventDefault();
+        document.querySelector('#changePasswordModal form').addEventListener('submit', function(event) {
+            const password = document.getElementById('NewPassword').value;
+            const confirmation = document.querySelector('input[name="ConfirmNewPassword"]').value;
+            if (password !== confirmation) {
+                event.preventDefault();
                 alert("The password does not match");
             }
         });

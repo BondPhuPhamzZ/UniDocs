@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Razor.TagHelpers;
+using Microsoft.AspNetCore.Razor.TagHelpers;
 using UniDocs.Models.Enums;
 
 namespace UniDocs.TagHelpers
@@ -18,12 +18,12 @@ namespace UniDocs.TagHelpers
             {
                 if (Status == ReportStatusEnum.Pending)
                 {
-                    output.Attributes.SetAttribute("class", "text-warning fw-bold");
+                    output.Attributes.SetAttribute("class", "ud-admin-pill ud-admin-pending");
                     output.Content.SetContent("Pending");
                 }
                 else if (Status == ReportStatusEnum.Finished)
                 {
-                    output.Attributes.SetAttribute("class", "text-success fw-bold");
+                    output.Attributes.SetAttribute("class", "ud-admin-pill ud-admin-positive");
                     output.Content.SetContent("Finished");
                 }
             }
@@ -32,12 +32,12 @@ namespace UniDocs.TagHelpers
             {
                 if (DocStatus == DocumentStatusEnum.Pending)
                 {
-                    output.Attributes.SetAttribute("class", "text-warning fw-bold");
+                    output.Attributes.SetAttribute("class", "ud-admin-pill ud-admin-pending");
                     output.Content.SetContent("Pending");
                 }
                 else if (DocStatus == DocumentStatusEnum.Deleted)
                 {
-                    output.Attributes.SetAttribute("class", "text-danger fw-bold");
+                    output.Attributes.SetAttribute("class", "ud-admin-pill ud-admin-negative");
                     output.Content.SetContent("Deleted");
                 }
             }

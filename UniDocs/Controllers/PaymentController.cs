@@ -17,7 +17,11 @@ public class PaymentController(AppDbContext context, IConfiguration configuratio
 {
     [AllowAnonymous]
     [HttpGet]
-    public IActionResult Pricing() => View();
+    public IActionResult Pricing()
+    {
+        ViewData["PaymentAvailable"] = ReadCheckoutConfiguration() is not null;
+        return View();
+    }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -34,14 +38,7 @@ public class PaymentController(AppDbContext context, IConfiguration configuratio
         if (months == 0) return PaymentError("Please choose one of the listed plans.");
         if (!TryUserId(out var userId)) return Challenge();
 
-        var merchant = configuration["VnPay:TmnCode"];
-        var signingSecret = configuration["VnPay:HashSecret"];
-        var gateway = configuration["VnPay:BaseUrl"];
-        var publicBase = configuration["VnPay:PublicBaseUrl"] ?? configuration["VS_TUNNEL_URL"];
-        if (merchant is not { Length: 8 } || !merchant.All(char.IsAsciiLetterOrDigit)
-            || string.IsNullOrWhiteSpace(signingSecret)
-            || !TryHttpsUrl(gateway, out var gatewayUri)
-            || !TryHttpsUrl(publicBase, out var publicUri))
+        if (ReadCheckoutConfiguration() is not { } checkout)
             return PaymentError("Payment is temporarily unavailable. Please try again later.");
 
         if (!await context.Users.AnyAsync(u => u.Id == userId && u.IsActive, token)) return Forbid();
@@ -50,7 +47,7 @@ public class PaymentController(AppDbContext context, IConfiguration configuratio
         {
             Reference = Guid.NewGuid().ToString("N"),
             UserId = userId,
-            MerchantCode = merchant,
+            MerchantCode = checkout.Merchant,
             AmountInMinorUnits = amount * 100,
             VipMonths = months,
             CreatedAtUtc = DateTime.UtcNow
@@ -67,10 +64,10 @@ public class PaymentController(AppDbContext context, IConfiguration configuratio
         payment.AddRequestData("vnp_Locale", "vn");
         payment.AddRequestData("vnp_OrderInfo", $"Mua goi VIP {months} thang");
         payment.AddRequestData("vnp_OrderType", "other");
-        payment.AddRequestData("vnp_ReturnUrl", publicUri.AbsoluteUri.TrimEnd('/') + "/Payment/PaymentCallback");
+        payment.AddRequestData("vnp_ReturnUrl", checkout.PublicBase.AbsoluteUri.TrimEnd('/') + "/Payment/PaymentCallback");
         payment.AddRequestData("vnp_TxnRef", order.Reference);
 
-        var redirect = payment.CreateRequestUrl(gatewayUri.AbsoluteUri, signingSecret);
+        var redirect = payment.CreateRequestUrl(checkout.Gateway.AbsoluteUri, checkout.SigningSecret);
         context.VnPayOrders.Add(order);
         await context.SaveChangesAsync(token);
         return Redirect(redirect);
@@ -182,6 +179,21 @@ public class PaymentController(AppDbContext context, IConfiguration configuratio
 
     private bool TryUserId(out int userId) =>
         int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out userId);
+
+    private (string Merchant, string SigningSecret, Uri Gateway, Uri PublicBase)? ReadCheckoutConfiguration()
+    {
+        var merchant = configuration["VnPay:TmnCode"];
+        var signingSecret = configuration["VnPay:HashSecret"];
+        var gateway = configuration["VnPay:BaseUrl"];
+        var publicBase = configuration["VnPay:PublicBaseUrl"] ?? configuration["VS_TUNNEL_URL"];
+        if (merchant is not { Length: 8 } || !merchant.All(char.IsAsciiLetterOrDigit)
+            || string.IsNullOrWhiteSpace(signingSecret)
+            || !TryHttpsUrl(gateway, out var gatewayUri)
+            || !TryHttpsUrl(publicBase, out var publicUri))
+            return null;
+
+        return (merchant, signingSecret, gatewayUri, publicUri);
+    }
 
     private static bool TryHttpsUrl(string? value, out Uri uri)
     {
