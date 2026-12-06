@@ -16,7 +16,9 @@ document.querySelector('#downloadForm')?.addEventListener('submit', async event 
         }
         if (response.status === 409) {
             status.textContent = 'You have no downloads left.';
-            bootstrap.Modal.getOrCreateInstance(document.querySelector('#outOfCreditsModal')).show();
+            const modal = document.querySelector('#outOfCreditsModal');
+            modal.addEventListener('close', () => button.focus(), { once: true });
+            modal.showModal();
             return;
         }
 
@@ -24,6 +26,8 @@ document.querySelector('#downloadForm')?.addEventListener('submit', async event 
         const credits = response.headers.get('X-Document-Credits');
         if (!response.ok || count === null || credits === null) throw new Error();
         document.querySelector('#downloadCredits').textContent = credits;
+        const headerCredits = document.querySelector('[data-header-credit-balance]');
+        if (headerCredits) headerCredits.textContent = credits;
         const id = form.dataset.documentId;
         for (const element of document.querySelectorAll('[data-download-count]')) {
             if (element.dataset.downloadCount === id) element.textContent = count;
@@ -93,7 +97,7 @@ document.querySelector('#favoriteForm').addEventListener('submit', async event =
         const data = await response.json();
         form.elements.saved.value = String(!data.saved);
         button.setAttribute('aria-pressed', String(data.saved));
-        button.querySelector('i').className = data.saved ? 'bi bi-heart-fill' : 'bi bi-heart';
+        button.querySelector('[data-favorite-icon]').textContent = data.saved ? 'bookmark_added' : 'bookmark';
         status.textContent = data.message;
     } catch {
         status.textContent = 'Could not confirm your favorites. Please try again.';

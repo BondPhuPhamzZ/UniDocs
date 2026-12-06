@@ -488,3 +488,6 @@ UniDocs/wwwroot/uploads/
 
 # User Secrets - đã lưu ngoài project, không commit
 # (ASP.NET Core tự động đọc từ AppData\Roaming\Microsoft\UserSecrets)
+
+# Verified standalone Tailwind CLI cache
+/tools/.bin/

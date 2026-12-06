@@ -72,20 +72,20 @@ function renderStudySource(passage) {
 
     if (passage.needsVerification) {
         const notice = document.createElement('span');
-        notice.className = 'd-block text-muted small';
+        notice.className = 'ud-study-note';
         notice.textContent = 'OCR may be inaccurate. Check the original.';
         item.append(notice);
     }
 
     const excerpt = document.createElement('p');
-    excerpt.className = 'study-source-excerpt mb-1';
+    excerpt.className = 'study-source-excerpt tw-mb-1';
     if (passage.text.length > 420) {
         excerpt.textContent = passage.text.slice(0, 420).trimEnd() + '…';
         const full = document.createElement('details');
         const title = document.createElement('summary');
         title.textContent = 'Show full excerpt';
         const text = document.createElement('p');
-        text.className = 'study-source-excerpt mb-0';
+        text.className = 'study-source-excerpt tw-mb-0';
         text.textContent = passage.text;
         full.append(title, text);
         item.append(excerpt, full);
@@ -101,7 +101,7 @@ function renderStudySource(passage) {
         title.textContent = 'View source image';
         const status = document.createElement('span');
         status.setAttribute('role', 'status');
-        status.className = 'small text-muted';
+        status.className = 'ud-study-note';
         const image = document.createElement('img');
         image.alt = 'Original PDF excerpt · ' + passage.source;
         image.className = 'study-source-image';

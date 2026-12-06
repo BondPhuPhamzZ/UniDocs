@@ -50,7 +50,7 @@ public sealed class SiteFixture : WebApplicationFactory<Program>
     private int nextAddress;
 
     public string StorageRoot { get; } = Path.Combine(Path.GetTempPath(), "unidocs-site-" + Guid.NewGuid().ToString("N"));
-    internal Func<string, string>? VnPayReply { get; set; }
+    internal Func<HttpRequestMessage, string, string>? VnPayReply { get; set; }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -142,7 +142,7 @@ public sealed class SiteFixture : WebApplicationFactory<Program>
             var body = await request.Content!.ReadAsStringAsync(token);
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = new StringContent(site.VnPayReply!(body), System.Text.Encoding.UTF8, "application/json")
+                Content = new StringContent(site.VnPayReply!(request, body), System.Text.Encoding.UTF8, "application/json")
             };
         }
     }
